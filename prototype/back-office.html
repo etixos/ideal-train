@@ -913,7 +913,8 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('cds-overflow-menu')){const it=t.closest('cds-menu-item');if(!it||!it.hasAttribute('data-a'))return}
  if(t.closest('#reset')){try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){};return}
  if(t.closest('#themeSwap')){setTheme((themeNow()+1)%THEMES.length);return render()}
- if(t.closest('#roleBtn')&&S.sel>=0){S.sel=-1;MEMO={};drawRows(VIEWS[S.cur]())}
+ // The details panel would cover the role panel, so it closes first. Closing it moves focus, which collapses the role panel, so that is reopened.
+ if(t.closest('#roleBtn')&&S.sel>=0){S.sel=-1;MEMO={};drawRows(VIEWS[S.cur]());setTimeout(()=>{$('rolePanel').expanded=true;$('roleBtn').active=true},450)}
  if(t.closest('#revBtn')){go('review');return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
 // Carbon's menu moves focus to its first item before it has placed itself, which scrolls the table. Hold the table where it was while it opens.

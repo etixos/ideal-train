@@ -20,11 +20,11 @@
   --cds-background-inverse:#3A3935; --cds-background-inverse-hover:#4A4843; --cds-overlay:rgba(31,30,28,.6);
   --cds-layer-01:#F7F5ED; --cds-layer-02:#EEECE3; --cds-layer-03:#F7F5ED;
   /* States on a card. As in Carbon, a selected row is darker than the page as well as the card, so it never reads as a gap showing the page through.
-     Selected is 1.20 against the page (Carbon: 1.20); the table header is 1.37 against the card (Carbon: 1.32). Hover sits between card and page. */
+     Carbon's table draws a selected row in the same shade as its header (layer accent), so both are set 1.20 darker than the page, Carbon's own figure. Hover sits between card and page. */
   --cds-layer-hover-01:#EBE9DF; --cds-layer-hover-02:#DAD7CC; --cds-layer-hover-03:#EBE9DF;
   --cds-layer-selected-01:#CFCBBC; --cds-layer-selected-02:#C1BDAA; --cds-layer-selected-03:#CFCBBC; --cds-layer-selected-hover-01:#C1BDAA; --cds-layer-selected-hover-02:#B8B39D;
   --cds-layer-active-01:#B8B39D; --cds-layer-active-02:#A7A185;
-  --cds-layer-accent-01:#D6D3C6; --cds-layer-accent-02:#CFCBBC; --cds-layer-accent-03:#D6D3C6; --cds-layer-accent-hover-01:#C1BDAA; --cds-layer-accent-active-01:#9E9778;
+  --cds-layer-accent-01:#CFCBBC; --cds-layer-accent-02:#C1BDAA; --cds-layer-accent-03:#CFCBBC; --cds-layer-accent-hover-01:#C1BDAA; --cds-layer-accent-active-01:#9E9778;
   --cds-layer-selected-inverse:#2E241A; --cds-layer-selected-disabled:#8A877F;
   --cds-field-01:#F7F5ED; --cds-field-02:#EEECE3; --cds-field-03:#F7F5ED; --cds-field-hover-01:#EEECE3; --cds-field-hover-02:#E2E0D6; --cds-field-hover-03:#EEECE3;
   --cds-border-subtle-00:#BDB9AD; --cds-border-subtle-01:#D5D2C8; --cds-border-subtle-02:#C9C6BC; --cds-border-subtle-03:#D5D2C8; --cds-border-subtle-selected-01:#C9C6BC;
@@ -913,6 +913,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('cds-overflow-menu')){const it=t.closest('cds-menu-item');if(!it||!it.hasAttribute('data-a'))return}
  if(t.closest('#reset')){try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){};return}
  if(t.closest('#themeSwap')){setTheme((themeNow()+1)%THEMES.length);return render()}
+ if(t.closest('#roleBtn')&&S.sel>=0){S.sel=-1;MEMO={};drawRows(VIEWS[S.cur]())}
  if(t.closest('#revBtn')){go('review');return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
 // Carbon's menu moves focus to its first item before it has placed itself, which scrolls the table. Hold the table where it was while it opens.

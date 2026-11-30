@@ -1,0 +1,124 @@
+<title>Mercantile Sans Proving Ground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Nunito+Sans:wght@400;600&family=Hanken+Grotesk:wght@400;600&display=swap">
+<style>
+/* Layout: controls, then a verdict table, then each test case set twice: IBM Plex Sans on the left, the draft on the right. Light only. */
+:root{
+  --bg:#ffffff; --layer:#f4f4f4; --accent-layer:#e0e0e0; --line:#c6c6c6; --text:#161616; --text-2:#525252; --helper:#6f6f6f;
+  --blue:#0f62fe; --pass:#24a148; --fail:#da1e28; --ok-bg:#defbe6; --bad-bg:#fff1f1; --on-color:#ffffff;
+  --ui:'IBM Plex Sans',system-ui,'Helvetica Neue',Arial,sans-serif; --draft:'Nunito Sans';
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--text);font:400 14px/1.43 var(--ui);letter-spacing:.16px;
+  padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*,*::before,*::after{box-sizing:border-box}
+main{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:32px;line-height:40px;font-weight:400;letter-spacing:0;margin:0}
+h2{font-size:20px;line-height:28px;font-weight:400;letter-spacing:0;margin:0 0 4px}
+h3{font-size:14px;line-height:18px;font-weight:600;margin:0}
+p{margin:0;max-width:70ch;color:var(--text-2)}
+section{display:flex;flex-direction:column;gap:16px;min-width:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.plex{font-family:'IBM Plex Sans',sans-serif}
+.draft{font-family:var(--draft),sans-serif}
+.controls{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:flex-end;background:var(--layer);padding:16px}
+.controls label{display:flex;flex-direction:column;gap:8px;font-size:12px;letter-spacing:.32px;color:var(--text-2)}
+.controls select,.controls input[type=file]{font:400 14px var(--ui);min-height:40px;background:var(--bg);border:0;border-bottom:1px solid var(--helper);padding:8px;max-width:100%}
+.status{border-left:3px solid var(--pass);background:var(--ok-bg);padding:12px 16px}
+.status.bad{border-left-color:var(--fail);background:var(--bad-bg)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{background:var(--accent-layer);font-weight:600;text-align:left;height:40px;padding:0 16px;white-space:nowrap}
+td{height:40px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--layer);white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mark{display:inline-flex;align-items:center;gap:8px}
+.mark i{width:10px;height:10px;display:block;border-radius:50%;background:var(--pass)}
+.mark.no i{background:var(--fail);border-radius:0;clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.cap{font-size:12px;letter-spacing:.32px;color:var(--helper);margin-bottom:8px}
+.case{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.case>p{font-size:12px;letter-spacing:.32px}
+.col{background:var(--layer);padding:16px;min-width:0;overflow-x:auto}
+.stack{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}
+.left{align-items:flex-start}
+.b{font-weight:600}
+.s12{font-size:12px;line-height:16px}.s14{font-size:14px;line-height:18px}.s28{font-size:28px;line-height:36px}
+.sizes{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-end}
+.ui table{font-size:14px;line-height:18px}
+.ui .lab{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2);margin-bottom:8px}
+.ui .big{font-size:28px;line-height:36px;margin-bottom:16px}
+</style>
+
+<main>
+  <header>
+    <h1>Mercantile Sans proving ground</h1>
+    <p>Load a draft and see it beside IBM Plex Sans in the cases from the brief, at 12, 14 and 28 px. Until a draft is loaded, an open font stands in so the page is never empty. Check it on a Mac and on Windows: small sizes render differently.</p>
+  </header>
+
+  <div class="controls">
+    <label for="fr">Draft, Regular (TTF, OTF, WOFF2)<input type="file" id="fr" accept=".ttf,.otf,.woff,.woff2"></label>
+    <label for="fs">Draft, SemiBold<input type="file" id="fs" accept=".ttf,.otf,.woff,.woff2"></label>
+    <label for="stand">Or compare with<select id="stand"><option>Nunito Sans</option><option>Hanken Grotesk</option></select></label>
+  </div>
+  <div id="status" class="status" role="status">Loading fonts…</div>
+
+  <section aria-labelledby="h-v">
+    <h2 id="h-v">Checks run on this device</h2>
+    <p>Widths are measured in the browser at 1,000 px, so they read as font units. The script in tools/check-font.py is the full acceptance check; this is the quick look.</p>
+    <div class="tw"><table id="checks"><thead><tr><th>Check</th><th class="num">IBM Plex Sans</th><th class="num" id="dn">Draft</th><th>Draft result</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-c">
+    <h2 id="h-c">Cases</h2>
+    <div id="cases"></div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),MINUS='−';
+let DRAFT='Nunito Sans',loaded={r:false,s:false};
+const cv=document.createElement('canvas').getContext('2d');
+const adv=(fam,ch,wt)=>{cv.font=`${wt} 1000px '${fam}'`;return cv.measureText(ch).width};
+const r1=n=>Math.round(n*2)/2;
+const money=['$61.83','−$402.06','$122.62','$1,124.30','(184.50)','−184.50'];
+const CASES=[
+ ['The 1 leaves no holes','1,111.11 above 8,888.88, right-aligned.',f=>sizes(f,s=>`<div class="stack ${s}"><span>1,111.11</span><span>8,888.88</span><span>1,818.18</span></div>`)],
+ ['The weight rule','A SemiBold total under Regular rows. Every character should sit in the same column.',f=>sizes(f,s=>`<div class="stack ${s}"><span>$24,816.92</span><span>−$184.50</span><span>−$76.18</span><span class="b">$24,556.24</span><span>$1,628.08</span><span class="b">$26,184.32</span></div>`)],
+ ['Two ways to write a negative','Parentheses and a minus sign in one column.',f=>sizes(f,s=>`<div class="stack ${s}"><span>(184.50)</span><span>−184.50</span><span class="b">(184.50)</span><span class="b">−184.50</span></div>`)],
+ ['Zeros, ones and separators at every scale','',f=>sizes(f,s=>`<div class="stack ${s}"><span>$0.00</span><span>$10.01</span><span>$1,000,000.00</span><span>$101,010.10</span></div>`)],
+ ['Characters that get confused','A reference number built from the hard ones, then the misread pairs.',f=>sizes(f,s=>`<div class="stack left ${s}"><span>Receipt #O0Il1-5S8B</span><span>3 8 · 5 6 · 1 7 · 0 O · l I 1 · rn m</span></div>`)],
+ ['Fuel, to three decimals','',f=>sizes(f,s=>`<div class="stack left ${s}"><span>Diesel · 21.255 gal @ $2.909</span><span>Regular · 2,104.618 gal @ $2.799</span></div>`)],
+ ['Dates and times','',f=>sizes(f,s=>`<div class="stack left ${s}"><span>Nov 28, 2026 · 9:58 PM</span><span>11/28/2026 · 10:07 AM</span></div>`)],
+ ['A ledger at Carbon’s row height','14 px rows, 40 px high, with a SemiBold total.',f=>`<div class="ui"><div class="lab">Owed to the store</div><div class="big">$8,412.66</div><div class="tw"><table><thead><tr><th>Date</th><th>Reference</th><th>Detail</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>
+  <tr><td>Nov 2</td><td>Receipt #514548</td><td>Diesel · 21.255 gal</td><td class="num">$61.83</td><td class="num">$463.89</td></tr>
+  <tr><td>Nov 11</td><td>Check 5234</td><td>Payment</td><td class="num">−$402.06</td><td class="num">$142.90</td></tr>
+  <tr><td>Nov 17</td><td>Receipt #520494</td><td>Diesel · 41.308 gal</td><td class="num">$1,124.30</td><td class="num">$1,389.82</td></tr>
+  <tr><td class="b">Total</td><td></td><td></td><td class="num b">$784.07</td><td class="num b">$1,389.82</td></tr></tbody></table></div></div>`]
+];
+function sizes(f,fn){return`<div class="sizes">${['s12','s14','s28'].map(fn).join('')}</div>`}
+function draw(){
+ $('cases').innerHTML=CASES.map(c=>`<div class="case"><h3>${c[0]}</h3>${c[1]?`<p>${c[1]}</p>`:''}<div class="pair"><div><div class="cap">IBM Plex Sans</div><div class="col plex">${c[2]('plex')}</div></div><div><div class="cap">${DRAFT}</div><div class="col draft">${c[2]('draft')}</div></div></div></div>`).join('');
+ const rows=[],mark=ok=>`<span class="mark ${ok?'':'no'}"><i></i>${ok?'Pass':'Fail'}</span>`;
+ const dig=f=>'0123456789'.split('').map(c=>r1(adv(f,c,400)));
+ const pd=dig('IBM Plex Sans'),dd=dig(DRAFT),same=a=>Math.max(...a)-Math.min(...a)<1;
+ rows.push(['Every digit one width, Regular',pd[0]+(same(pd)?'':' …'),same(dd)?dd[0]:Math.min(...dd)+' to '+Math.max(...dd),same(dd)]);
+ rows.push(['Digit width is 600',pd[0],dd[0],same(dd)&&Math.abs(dd[0]-600)<1]);
+ [['$','Dollar sign'],['+','Plus'],[MINUS,'Minus'],[',','Comma'],['.','Full stop'],['(','Parenthesis'],[':','Colon'],['/','Slash'],['%','Percent'],['#','Hash'],['0','Digit'],[' ','Space']].forEach(([ch,n])=>{
+  const p=[r1(adv('IBM Plex Sans',ch,400)),r1(adv('IBM Plex Sans',ch,600))],d=[r1(adv(DRAFT,ch,400)),r1(adv(DRAFT,ch,600))];
+  rows.push([`${n}: same width in Regular and SemiBold`,p[0]+' / '+p[1],d[0]+' / '+d[1],Math.abs(d[0]-d[1])<1])});
+ const c=r1(adv(DRAFT,',',400)),p=r1(adv(DRAFT,'.',400));rows.push(['Comma and full stop match',r1(adv('IBM Plex Sans',',',400))+' / '+r1(adv('IBM Plex Sans','.',400)),c+' / '+p,Math.abs(c-p)<1]);
+ $('dn').textContent=DRAFT;
+ $('checks').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td>${mark(r[3])}</td></tr>`).join('');
+ const fails=rows.filter(r=>!r[3]).length,st=$('status');st.className='status'+(fails?' bad':'');
+ st.textContent=(loaded.r||loaded.s?`Draft loaded${loaded.r&&loaded.s?'':' (one weight only: load both for the weight rule)'}. `:`No draft loaded. Showing ${DRAFT} as a stand-in. `)+(fails?`${fails} of ${rows.length} checks fail.`:`All ${rows.length} checks pass.`);
+}
+async function ready(){try{await Promise.all(['400','600'].flatMap(w=>[`${w} 20px 'IBM Plex Sans'`,`${w} 20px '${DRAFT}'`]).map(f=>document.fonts.load(f).catch(()=>{})))}catch(e){}draw()}
+function loadFile(input,weight,key){const f=input.files&&input.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=async()=>{try{const face=new FontFace('Mercantile Draft',rd.result,{weight,style:'normal'});await face.load();document.fonts.add(face);loaded[key]=true;DRAFT='Mercantile Draft';document.documentElement.style.setProperty('--draft',"'Mercantile Draft'");ready()}
+  catch(e){const st=$('status');st.className='status bad';st.textContent=`That file could not be read as a font (${f.name}). Use TTF, OTF, WOFF or WOFF2.`}};
+ rd.readAsArrayBuffer(f)}
+$('fr').addEventListener('change',e=>loadFile(e.target,'400','r'));
+$('fs').addEventListener('change',e=>loadFile(e.target,'600','s'));
+$('stand').addEventListener('change',e=>{if(loaded.r||loaded.s)return;DRAFT=e.target.value;document.documentElement.style.setProperty('--draft',`'${DRAFT}'`);ready()});
+ready();
+</script>

@@ -1,0 +1,1 @@
+{"name":"carbon-kit","private":true,"version":"0.0.0","description":"Bundles the Carbon packages the prototype uses into one script.","scripts":{"build":"node build.mjs"},"dependencies":{"@carbon/charts":"^1.27.27","@carbon/icons":"^11.92.0","@carbon/styles":"^1.120.0","@carbon/web-components":"^2.68.0","esbuild":"^0.28.2"}}

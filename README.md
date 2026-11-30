@@ -6,6 +6,8 @@ All figures are invented. Nothing here reads or writes real store data.
 ## What is here
 
 - `prototype/back-office.html` is the whole interface: sections, sample data and the rules that link them.
+- `prototype/carbon-kit.js` is IBM's real Carbon code, bundled into one script: the web components, the charts, the icons and the White theme values. It is generated; do not edit it by hand.
+- `kit/` builds that script. To update Carbon or add a component: `cd kit && npm install && npm run build`. Needs Node.js; the Mac app build does not.
 - `Sources/BackOffice/BackOfficeApp.swift` is the Mac app. It shows that page in a window and adds a menu bar, shortcuts, printing and saving.
 - `Resources/fonts` holds IBM Plex Sans (SIL Open Font License, see `LICENSE.txt` there), so the app works offline.
 

@@ -7,6 +7,8 @@ NAME="Diamond Stop Back Office"
 WEB="build/Web"
 rm -rf "$WEB" && mkdir -p "$WEB/fonts"
 cp Resources/fonts/*.woff2 "$WEB/fonts/"
+# The real Carbon components, charts and icons, bundled into one script (rebuilt with: cd kit && npm install && npm run build).
+cp prototype/carbon-kit.js "$WEB/carbon-kit.js"
 
 # The prototype page is written as a page body. Wrap it into a full page and use the bundled fonts, so the app works offline.
 {

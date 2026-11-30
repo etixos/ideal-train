@@ -19,10 +19,7 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 .sp{flex:1}
 
 .roles{display:flex;margin-left:auto;height:100%;padding-right:max(0px,env(safe-area-inset-right,0px))}
-.roles button{background:none;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;color:var(--header-text);padding:0 16px;white-space:nowrap}
-.roles button:hover{background:var(--header-hover);color:var(--on-color)}
-.roles button[aria-pressed="true"]{color:var(--on-color);border-bottom-color:var(--link)}
-.roles button:focus-visible{outline:2px solid var(--on-color);outline-offset:-2px}
+#rolePanel .rp{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary,#c6c6c6);padding:16px 16px 8px}
 #menu{display:none}
 .foot{font-size:12px;letter-spacing:.32px;color:var(--text-helper);padding:16px;border-top:1px solid var(--line);margin-top:16px}
 .foot button{display:block;margin-top:8px;background:none;border:0;padding:0;color:var(--link);font-size:12px}
@@ -120,10 +117,11 @@ cds-contained-list-item cds-shape-indicator{color:var(--text)}
 <cds-header aria-label="Diamond Stop back office">
   <cds-header-menu-button id="menu" button-label-active="Close menu" button-label-inactive="Open menu"></cds-header-menu-button>
   <cds-header-name href="#today" prefix="DIAMOND STOP">Back office</cds-header-name>
-  <div class="roles" id="role" role="group" aria-label="Signed in as">
-    <button type="button" data-role="owner" aria-pressed="true">Owner</button>
-    <button type="button" data-role="viewer" aria-pressed="false">View only</button>
-  </div>
+  <div class="roles"><cds-header-global-action id="roleBtn" panel-id="rolePanel" aria-label="Role: Owner" tooltip-text="Role: Owner" tooltip-alignment="right"></cds-header-global-action></div>
+  <cds-header-panel id="rolePanel" aria-label="Role"><p class="rp">Signed in as</p><cds-switcher aria-label="Role">
+    <cds-switcher-item data-role="owner" href="#" selected>Owner</cds-switcher-item>
+    <cds-switcher-item data-role="viewer" href="#">View only</cds-switcher-item>
+  </cds-switcher></cds-header-panel>
 </cds-header>
 <cds-side-nav id="sidenav" aria-label="Sections" expanded collapse-mode="fixed">
   <cds-side-nav-items id="nav"></cds-side-nav-items>
@@ -846,7 +844,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('#fsave'))return submitForm();
  if(t.closest('#imgo'))return doImport();
  if(t.closest('cds-overflow-menu')&&!t.closest('cds-overflow-menu-item'))return;
- const r=t.closest('[data-role]');if(r){S.role=r.dataset.role;document.querySelectorAll('#role button').forEach(x=>x.setAttribute('aria-pressed',x===r));return render()}
+ const r=t.closest('[data-role]');if(r){e.preventDefault();setRole(r.dataset.role);return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.closest)return;
  if(FORM&&e.key==='Enter'&&t.closest('#sheet')&&!t.closest('cds-select,cds-button,cds-modal-footer-button,cds-modal-close-button')){e.preventDefault();return submitForm()}
@@ -868,6 +866,11 @@ document.addEventListener('cds-tearsheet-closed',()=>{if(FORM)closeForm()});
 ['input','cds-number-input'].forEach(k=>document.addEventListener(k,e=>{if(FORM&&FORM.live&&e.target.closest&&e.target.closest('#sheet'))liveForm()}));
 document.addEventListener('cds-side-panel-closed',e=>{if(e.target.id==='insp'){if(S.sel>=0){S.sel=-1;render()}}else if(FORM)closeForm()});
 document.addEventListener('cds-notification-closed',e=>{if(e.target.parentNode===$('toasts'))e.target.remove()});
+// The role panel: picking a role closes it, and the button says which role is on.
+function setRole(role){S.role=role;const label='Role: '+(role==='viewer'?'View only':'Owner'),b=$('roleBtn'),p=$('rolePanel');
+ document.querySelectorAll('#rolePanel cds-switcher-item').forEach(x=>{x.selected=x.dataset.role===role});
+ b.setAttribute('aria-label',label);b.setAttribute('tooltip-text',label);b.active=false;p.expanded=false;b.focus&&b.focus()}
+if(window.CarbonKit)$('roleBtn').innerHTML=CarbonKit.icon('user--role',20,'icon');
 const narrow=matchMedia('(max-width:860px)'),sideNav=$('sidenav'),fit=()=>{sideNav.expanded=!narrow.matches;$('menu').active=false};
 narrow.addEventListener('change',fit);fit();
 document.addEventListener('cds-header-menu-button-toggled',e=>{sideNav.expanded=!!e.detail.active});

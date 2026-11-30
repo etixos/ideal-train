@@ -37,13 +37,14 @@
   --cds-button-primary:#3A5068; --cds-button-primary-hover:#476181; --cds-button-primary-active:#5A7699;
   --cds-button-secondary:#4F4840; --cds-button-secondary-hover:#3E3832; --cds-button-secondary-active:#2E241A;
   --cds-button-tertiary:#3A5068; --cds-button-tertiary-hover:#476181; --cds-button-tertiary-active:#5A7699; --cds-button-disabled:#C9C6BC;
-  /* Status colours, at the same weight as heritage blue. Carbon's own green, orange and yellow fall below 3 to 1 on this page colour.
-     Each is at least 3 to 1 as a shape and 4.5 to 1 as text, on the page and on a card. Meaning is always carried by a shape and a label as well. */
-  --cds-support-error:#8B312C; --cds-support-success:#325B3B; --cds-support-warning:#9A7438; --cds-support-info:#3A5068; --cds-text-error:#8B312C;
-  --cds-support-error-inverse:#E9A39A; --cds-support-success-inverse:#9ECBA6; --cds-support-warning-inverse:#D6AF66; --cds-support-info-inverse:#A0B7C9;
-  --cds-status-red:#8B312C; --cds-status-orange:#9A7438; --cds-status-orange-outline:#7C5D2D; --cds-status-yellow:#B18A55; --cds-status-yellow-outline:#7C5D2D;
-  --cds-status-green:#325B3B; --cds-status-blue:#3A5068; --cds-status-purple:#5D5264; --cds-status-gray:#62625F;
-  --cds-notification-background-error:#EEE5DE; --cds-notification-background-success:#E7E9DF; --cds-notification-background-warning:#EEE8DB; --cds-notification-background-info:#E8E8E2;
+  /* Status colours. Vivid, so they stand out from the ink and from heritage blue, but dark enough for this page colour:
+     each is at least 3 to 1 as a shape on the page and on a card, and red is 4.6 to 1 so it also works as text.
+     Red is darker than green and orange (1.4 and 1.5 to 1), so they differ in lightness as well as hue. A shape and a label always carry the meaning too. */
+  --cds-support-error:#BD2017; --cds-support-success:#198038; --cds-support-warning:#CC5C05; --cds-support-info:#3A5068; --cds-text-error:#BD2017;
+  --cds-support-error-inverse:#FF8389; --cds-support-success-inverse:#42BE65; --cds-support-warning-inverse:#F1C21B; --cds-support-info-inverse:#A0B7C9;
+  --cds-status-red:#BD2017; --cds-status-orange:#CC5C05; --cds-status-orange-outline:#9F4704; --cds-status-yellow:#CC5C05; --cds-status-yellow-outline:#9F4704;
+  --cds-status-green:#198038; --cds-status-blue:#3A5068; --cds-status-purple:#5D5264; --cds-status-gray:#62625F;
+  --cds-notification-background-error:#F3E6DE; --cds-notification-background-success:#E5ECDF; --cds-notification-background-warning:#F3E7D8; --cds-notification-background-info:#E8E8E2;
   --cds-grid-bg:transparent;
   --cds-highlight:#D9E0E8; --cds-skeleton-background:#EEECE3; --cds-skeleton-element:#C9C6BC; --cds-toggle-off:#837D6A;
   --header-text:#C4BFB2; --header-hover:#3A3935; --on-color:#F4F1EA;
@@ -52,7 +53,7 @@
 :root[data-ds="1"] cds-header{
   --cds-background:#1F1E1C; --cds-background-hover:rgba(232,226,216,.12); --cds-background-active:rgba(232,226,216,.3); --cds-background-selected:rgba(232,226,216,.2);
   --cds-layer-01:#3A3935; --cds-layer-hover-01:#4A4843; --cds-layer-accent-01:#4A4843; --cds-border-subtle-00:#3A3935; --cds-border-subtle-01:#4E4D47; --cds-border-subtle:#3A3935;
-  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9; --cds-support-error:#CC635D;
+  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9; --cds-support-error:#E5484D;
 }
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.28572 var(--font);letter-spacing:.16px}
@@ -439,7 +440,7 @@ let CHARTS=[],LIVE=[];
 function chart(o){CHARTS.push(o);return`<div class="cchart" data-c="${CHARTS.length-1}"></div>`}
 function drawCharts(){LIVE.forEach(c=>{try{c.destroy()}catch(e){}});LIVE=[];const K=window.CarbonKit&&CarbonKit.charts;if(!K)return;
  document.querySelectorAll('.cchart').forEach(el=>{const o=CHARTS[+el.dataset.c],data=[],many=o.series.length>1;o.series.forEach(s=>s.values.forEach((v,i)=>data.push({group:s.name,key:o.labels[i],value:Math.round(v*100)/100})));
-  const ds=!!document.documentElement.dataset.ds,INKS=['#34527D','#B16A45','#4F7458'],scale={};if(ds)o.series.forEach((s,i)=>{scale[s.name]=INKS[i%3]});
+  const ds=!!document.documentElement.dataset.ds,INKS=['#34527D','#D66711','#138472'],scale={};if(ds)o.series.forEach((s,i)=>{scale[s.name]=INKS[i%3]});
   const options={title:o.title,height:'300px',theme:'white',...(ds?{color:{scale}}:{}),animations:false,toolbar:{enabled:false},legend:{enabled:many},tooltip:{valueFormatter:o.tip||(o.fmt?o.fmt:$m)},
    axes:{left:{mapsTo:'value',stacked:many&&o.kind!=='line',ticks:{formatter:o.fmt||short$}},bottom:{mapsTo:'key',scaleType:'labels'}}};
   LIVE.push(new (o.kind==='line'?K.LineChart:many?K.StackedBarChart:K.SimpleBarChart)(el,{data,options}))})}

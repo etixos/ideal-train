@@ -9,6 +9,10 @@ All figures are invented. Nothing here reads or writes real store data.
 - `Sources/BackOffice/BackOfficeApp.swift` is the Mac app. It shows that page in a window and adds a menu bar, shortcuts, printing and saving.
 - `Resources/fonts` holds IBM Plex Sans (SIL Open Font License, see `LICENSE.txt` there), so the app works offline.
 
+## Made-up situations
+
+The sample data carries thirteen situations from June to November 2026 where a figure has to be edited: a pay advance nobody wrote down, a drive-off, lottery rung wrong three different ways, a miscounted deposit, a mistyped tank reading, a load entered from the driver's ticket, a charge on the wrong account, a returned check, a short-shipped invoice, a payment entered on the wrong day and a payment entered twice. The Review section lists them, explains each one and links to where it is fixed. A line clears by itself when the figures agree again.
+
 ## Build the Mac app
 
 On a Mac with Xcode or the Swift toolchain (macOS 14 or later):

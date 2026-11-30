@@ -63,6 +63,7 @@ struct NavSection {
 final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
     static let sections: [NavSection] = [
         NavSection(id: "today", title: "Today"),
+        NavSection(id: "review", title: "Review"),
         NavSection(id: "daily-reports", title: "Daily Reports"),
         NavSection(id: "transactions", title: "Transactions"),
         NavSection(id: "fuel", title: "Fuel"),

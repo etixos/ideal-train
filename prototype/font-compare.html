@@ -1,0 +1,167 @@
+<title>Plex and Avenir Next</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: one column of evidence. Overlay first, then measurements taken on this device, then the same screen set in each font. Light only. */
+@font-face{font-family:'AvenirLocal';font-weight:400;font-style:normal;src:local('Avenir Next'),local('AvenirNext-Regular'),local('Avenir Next Regular')}
+@font-face{font-family:'AvenirLocal';font-weight:600;font-style:normal;src:local('Avenir Next Demi Bold'),local('AvenirNext-DemiBold')}
+:root{
+  --bg:#ffffff; --layer:#f4f4f4; --accent-layer:#e0e0e0; --line:#c6c6c6; --text:#161616; --text-2:#525252; --helper:#6f6f6f;
+  --plex:#0f62fe; --av:#d02670; --warn-bg:#fcf4d6; --warn:#f1c21b; --ok-bg:#defbe6; --ok:#24a148; --on-color:#ffffff;
+  --ui:'IBM Plex Sans',system-ui,'Helvetica Neue',Arial,sans-serif;
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--text);font:400 14px/1.43 var(--ui);letter-spacing:.16px;
+  padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+*,*::before,*::after{box-sizing:border-box}
+main{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:32px;line-height:40px;font-weight:400;letter-spacing:0;margin:0}
+h2{font-size:20px;line-height:28px;font-weight:400;letter-spacing:0;margin:0 0 4px}
+p{margin:0;max-width:68ch;color:var(--text-2)}
+section{display:flex;flex-direction:column;gap:16px;min-width:0}
+.plex{font-family:'IBM Plex Sans',sans-serif}
+.av{font-family:'AvenirLocal','Avenir Next',sans-serif}
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);padding:12px 16px;color:var(--text)}
+.note.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.key label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.key i{width:12px;height:12px;display:block}
+.key select{font:inherit;height:32px;border:0;border-bottom:1px solid var(--helper);background:var(--layer);padding:0 8px}
+:focus-visible{outline:2px solid var(--plex);outline-offset:2px}
+
+/* Overlay: both fonts in one grid cell, lined up on the baseline */
+.stage{background:var(--layer);padding:24px;overflow-x:auto}
+.ov{display:grid;align-items:baseline;justify-items:start;margin-bottom:8px}
+.ov span{grid-area:1/1;white-space:nowrap;line-height:1.25;mix-blend-mode:multiply;font-variant-numeric:tabular-nums}
+.ov .plex{color:var(--plex)} .ov .av{color:var(--av)}
+.stage.noplex .plex,.stage.noav .av{visibility:hidden}
+
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{background:var(--accent-layer);font-weight:600;text-align:left;height:40px;padding:0 16px;white-space:nowrap}
+td{height:40px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--layer);white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.cap{font-size:12px;letter-spacing:.32px;color:var(--helper);margin-bottom:8px;font-family:var(--ui)}
+.ui{min-width:0}
+.ui .tile{background:var(--layer);padding:16px;margin-bottom:16px}
+.ui .lab{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2);margin-bottom:8px}
+.ui .big{font-size:28px;line-height:36px;font-variant-numeric:tabular-nums}
+.ui table{font-size:14px;line-height:18px}
+.ui .acts{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:16px;flex-wrap:wrap}
+.ui .fld{flex:1;min-width:140px}
+.ui .fld div{height:40px;background:var(--layer);border-bottom:1px solid var(--helper);padding:0 16px;display:flex;align-items:center}
+.ui .btn{height:40px;background:var(--plex);color:var(--on-color);padding:0 48px 0 16px;display:flex;align-items:center;font-size:14px}
+.alike{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 24px;align-items:baseline}
+.alike b{font:600 12px/16px var(--ui);color:var(--helper)}
+.alike span{white-space:nowrap}
+ul{margin:0;padding-left:20px;color:var(--text-2);max-width:68ch}
+li+li{margin-top:8px}
+</style>
+
+<main>
+  <header>
+    <h1>IBM Plex Sans and Avenir Next</h1>
+    <p>Set at the same size on the same baseline, then measured. Everything on this page is drawn with the fonts on the device you are reading it on.</p>
+  </header>
+
+  <div id="status" class="note" role="status">Checking which fonts this device has…</div>
+
+  <section aria-labelledby="h-ov">
+    <h2 id="h-ov">Overlay</h2>
+    <div class="key">
+      <label><input type="checkbox" id="showPlex" checked><i style="background:var(--plex)"></i>IBM Plex Sans</label>
+      <label><input type="checkbox" id="showAv" checked><i style="background:var(--av)"></i><span id="avName">Avenir Next</span></label>
+      <label for="size">Size <select id="size"><option value="96">96 px</option><option value="48">48 px</option><option value="28" >28 px</option><option value="14">14 px</option></select></label>
+    </div>
+    <div class="stage" id="stage"></div>
+    <p>Where the two colours sit on top of each other the letters agree. Colour showing on its own is where they differ: letter width, the height of the small letters, and how far each line runs.</p>
+  </section>
+
+  <section aria-labelledby="h-m">
+    <h2 id="h-m">Measured on this device</h2>
+    <div class="tw"><table id="metrics"><thead><tr><th>What</th><th class="num">IBM Plex Sans</th><th class="num" id="mAv">Avenir Next</th><th>What it means</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section aria-labelledby="h-ui">
+    <h2 id="h-ui">The same screen in each font</h2>
+    <p>Carbon's sizes are left as they are: 12 px labels, 14 px rows, a 28 px figure, 40 px rows.</p>
+    <div class="pair" id="pair"></div>
+  </section>
+
+  <section aria-labelledby="h-al">
+    <h2 id="h-al">Characters that get confused</h2>
+    <p>Receipt, invoice and check numbers depend on telling these apart.</p>
+    <div class="tw"><div class="alike" id="alike"></div></div>
+  </section>
+
+  <section aria-labelledby="h-v">
+    <h2 id="h-v">What this shows</h2>
+    <ul id="verdict"></ul>
+  </section>
+</main>
+
+<script>
+const PX="'IBM Plex Sans'",AVS="'AvenirLocal','Avenir Next'";
+const $=id=>document.getElementById(id);
+const cv=document.createElement('canvas').getContext('2d');
+const meas=(font,txt,px,wt)=>{cv.font=`${wt||400} ${px||100}px ${font}`;return cv.measureText(txt)};
+const SAMPLES=['Receivables $12,345.67','Hamburgefonstiv','0123456789','Il1 O0 rn m'];
+const SENT='Charges in a month are billed on the 1st and due the 25th.';
+
+function domWidth(cls,txt,tab){const s=document.createElement('span');s.className=cls;s.textContent=txt;s.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-variant-numeric:'+(tab?'tabular-nums':'normal');document.body.appendChild(s);const w=s.getBoundingClientRect().width;s.remove();return w}
+function drawOverlay(){const px=$('size').value;$('stage').innerHTML=SAMPLES.map(t=>`<div class="ov" style="font-size:${px}px"><span class="plex">${t}</span><span class="av">${t}</span></div>`).join('')}
+function uiBlock(cls,name){return`<div class="ui"><div class="cap">${name}</div><div class="${cls}">
+ <div class="tile"><div class="lab">Owed to the store</div><div class="big">$8,412.66</div></div>
+ <div class="tw"><table><thead><tr><th>Date</th><th>Reference</th><th>Detail</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>
+ <tr><td>Nov 2</td><td>Receipt #514548</td><td>Diesel · 21.255 gal</td><td class="num">$61.83</td><td class="num">$463.89</td></tr>
+ <tr><td>Nov 11</td><td>Check 5234</td><td>Payment</td><td class="num">−$402.06</td><td class="num">$142.90</td></tr>
+ <tr><td>Nov 12</td><td>Receipt #518611</td><td>Diesel · 41.300 gal</td><td class="num">$122.62</td><td class="num">$265.52</td></tr>
+ <tr><td>Nov 17</td><td>Receipt #520494</td><td>Diesel · 41.308 gal</td><td class="num">$1,124.30</td><td class="num">$1,389.82</td></tr></tbody></table></div>
+ <div class="acts"><div class="fld"><div class="lab">Check or reference</div><div>Check 2281</div></div><div class="btn">Record payment</div></div></div></div>`}
+
+async function main(){
+ try{await Promise.all(["400 20px 'IBM Plex Sans'","600 20px 'IBM Plex Sans'","400 20px AvenirLocal","600 20px AvenirLocal"].map(f=>document.fonts.load(f).catch(()=>{})))}catch(e){}
+ const probe='mmmmmmmmlliWW 0123',hasPlex=meas(PX+',monospace',probe).width!==meas('monospace',probe).width;
+ const hasAv=meas(AVS+',monospace',probe).width!==meas('monospace',probe).width&&meas(AVS+',serif',probe).width===meas(AVS+',monospace',probe).width;
+ const avLabel=hasAv?'Avenir Next':'Fallback font (no Avenir Next)';
+ $('avName').textContent=avLabel;$('mAv').textContent=hasAv?'Avenir Next':'Fallback';
+ const st=$('status');
+ st.className='note'+(hasAv?' ok':'');
+ st.textContent=hasAv?'Avenir Next is installed on this device, so the right-hand samples are the real thing. It comes with Macs and iPhones.'
+  :'Avenir Next is not installed on this device. Everything labelled Avenir below is this device\'s fallback font. This is what a Windows or Android user would see unless the font is licensed and shipped with the app.';
+ if(!hasPlex)st.textContent+=' IBM Plex Sans did not load either, so the left-hand samples are also a fallback.';
+ drawOverlay();
+ const A=AVS+',sans-serif',P=PX+',sans-serif',pct=(a,b)=>{const d=(a/b-1)*100;return(d>=0?'+':'−')+Math.abs(d).toFixed(1)+'%'};
+ const xh=f=>meas(f,'x').actualBoundingBoxAscent,cap=f=>meas(f,'H').actualBoundingBoxAscent;
+ const sw=f=>meas(f,SENT,14).width,mw=f=>meas(f,'$1,234,567.89',14).width;
+ const tabDefault=c=>Math.abs(domWidth(c,'1111111111',0)-domWidth(c,'0000000000',0))<1;
+ const tabOn=c=>Math.abs(domWidth(c,'1111111111',1)-domWidth(c,'0000000000',1))<1;
+ const pd=tabDefault('plex'),ad=tabDefault('av'),pt=tabOn('plex'),at=tabOn('av');
+ const yn=b=>b?'Yes':'No',N=hasAv?'Avenir':'The fallback';
+ const rows=[
+  ['Height of small letters (x), as a share of the size',(xh(P)).toFixed(0)+'%',(xh(A)).toFixed(0)+'%',xh(A)<xh(P)?N+'\'s small letters are '+pct(xh(A),xh(P)).replace('−','')+' shorter, so 12 and 14 px text reads smaller.':N+'\'s small letters are as tall or taller.'],
+  ['Height of capitals, as a share of the size',cap(P).toFixed(0)+'%',cap(A).toFixed(0)+'%','Capitals set how tall headings and figures look.'],
+  ['Width of one sentence at 14 px',sw(P).toFixed(0)+' px',sw(A).toFixed(0)+' px',N+' runs '+pct(sw(A),sw(P))+' against Plex. Wider means fewer characters per table column.'],
+  ['Width of $1,234,567.89 at 14 px',mw(P).toFixed(0)+' px',mw(A).toFixed(0)+' px','Money columns change by '+pct(mw(A),mw(P))+'.'],
+  ['Digits all one width, with no setting',yn(pd),yn(ad),ad?'Amounts line up in columns as they are.':'A 1 is narrower than a 0, so amounts do not line up by default.'],
+  ['Digits all one width, with the tabular setting on',yn(pt),yn(at),at?'Columns line up once the setting is on. The prototype already turns it on.':'This copy has no tabular digits. Money columns cannot line up.']];
+ $('metrics').tBodies[0].innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td style="white-space:normal">${r[3]}</td></tr>`).join('');
+ $('pair').innerHTML=uiBlock('plex','IBM Plex Sans')+uiBlock('av',avLabel);
+ $('alike').innerHTML='<b>Size</b><b>IBM Plex Sans</b><b>'+avLabel+'</b>'+[28,14,12].map(s=>`<b>${s} px</b><span class="plex" style="font-size:${s}px">Il1 O0 rn m 5S 8B</span><span class="av" style="font-size:${s}px">Il1 O0 rn m 5S 8B</span>`).join('');
+ const v=[];
+ v.push(hasAv?'On this device Avenir Next is present. On Windows and Android it is not; the app would have to carry it, which needs a paid licence from its owner, Monotype.':'This device has no Avenir Next. That is the main reason it is hard to use for a back office that runs on Windows: either pay to ship it, or every Windows user sees a different font.');
+ if(hasAv){
+  v.push(xh(A)<xh(P)?'Its small letters are shorter than Plex\'s. At Carbon\'s 12 and 14 px sizes it will look a size smaller; raising the sizes by about a pixel would even it out.':'Its small letters are not shorter than Plex\'s here, so Carbon\'s sizes can stay.');
+  v.push(Math.abs(sw(A)/sw(P)-1)<.03?'Line length is within 3% of Plex, so table columns keep fitting.':'Line length differs by '+pct(sw(A),sw(P))+', so tight table columns need rechecking.');
+  v.push(at?'It has one-width digits when asked, so money columns line up.':'This copy has no one-width digits. That alone would rule it out for money columns.');
+  v.push('Look at the row of confusable characters: a capital I and a small l are plain strokes in Avenir, where Plex gives the l a tail and the I serifs. In receipt and check numbers that matters.');
+ }else v.push('Open this page on your Mac to see the real comparison. I could not render Avenir Next where this page was built, so the measurements above are of the fallback font, not of Avenir.');
+ $('verdict').innerHTML=v.map(x=>`<li>${x}</li>`).join('');
+}
+$('size').addEventListener('change',drawOverlay);
+$('showPlex').addEventListener('change',e=>$('stage').classList.toggle('noplex',!e.target.checked));
+$('showAv').addEventListener('change',e=>$('stage').classList.toggle('noav',!e.target.checked));
+main();
+</script>

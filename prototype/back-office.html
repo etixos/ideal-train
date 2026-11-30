@@ -403,7 +403,7 @@ function groups(){const ds=DATES.filter(inP),m=S.P.mode,len=m==='Month'||(m==='R
  ds.forEach(d=>{const k=d.slice(0,len);if(!map.has(k))map.set(k,[]);map.get(k).push(d)});
  return[...map].map(([k,days])=>({k,days,label:len===10?fdl(k):len===7?fm(k):k})).reverse()}
 function drill(k){S.sel=-1;if(k.length===4)S.P={...S.P,mode:'Year',key:k+(k===TODAY.slice(0,4)?TODAY.slice(4,7):'-12')};else S.P={...S.P,mode:'Month',key:k}}
-function go(id){if(!VIEWS[id])id='today';if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
+function go(id){if(!VIEWS[id])id='today';if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
 function openDay(d){go('daily-reports');S.day=d;S.P={...S.P,mode:'Month',key:d.slice(0,7)}}
 function openAcct(id){go('receivables');S.acct=id}
 function openRcpt(d){go('transactions');S.D=d}
@@ -581,7 +581,7 @@ function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Ledger','Op
   stats:[[$m(L.bal),'Balance'],[$m(L.past),'Past due'],[$m(a.limit),`Credit limit, ${Math.max(0,Math.round(L.bal/a.limit*100))}% used`]],
   acts:[{l:'Edit',edit:1,fn:()=>acctForm(a)},{l:'Credit',edit:1,fn:()=>creditForm(a.id)},{l:'Charge',edit:1,fn:()=>chargeForm(a.id)},{l:'Payment',pri:1,edit:1,fn:()=>payForm(a.id)}]};
  if(tab==='Ledger'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[from]=pRange();let bal=0;const rows=[];
-  L.ps.forEach(p=>{if(p.date<from)bal=r2(bal+p.amt)});rows.push({c:['','Balance forward','','','',$m(bal)]});
+  L.ps.forEach(p=>{if(p.date<from)bal=r2(bal+p.amt)});rows.push({c:['','Balance forward','','','',$m(bal)],pin:1});
   L.ps.filter(p=>inP(p.date)).forEach(p=>{bal=r2(bal+p.amt);const b=bal;rows.push({c:[fd(p.date),p.kind+(L.dead.has(p.id)&&p.kind!=='Reversal'?' (reversed)':''),p.ref,p.memo,$m(p.amt),$m(b)],insp:()=>postRow(p,L,b)})});
   v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.note=`${a.contact}${a.phone?' · '+a.phone:''}. Charges in a month are billed on the 1st and due the 25th. This ledger for a month is the statement.`}
  else{v.cols=[['Date'],['Reference'],['Detail'],['Due'],N('Days late'),N('Charged'),N('Still owed')];
@@ -695,6 +695,26 @@ const VIEWS={
  log(){return{title:'Change log',wrap:1,cols:[['When'],['What changed']],rows:LOG.map(e=>({c:[new Date(e.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),e.m]})),emptyText:'No changes yet. Every entry you save is listed here.',note:'Newest first. Nothing is erased: a correction is a new entry.'}}
 };
 
+/* ============ sorting: Carbon's sortable header cells, sorted here in the data so every page of rows is in order ============ */
+const MI=Object.fromEntries(MON.map((m,i)=>[m,i+1])),Y0=+TODAY.slice(0,4);
+// Turns a cell's text back into something that sorts the right way: money and counts as numbers, dates and times as numbers, the rest as text.
+function sortVal(t,num){t=String(t??'').trim();if(t===''||t==='—')return null;
+ if(num){const n=parseFloat(t.replace(/[−–]/g,'-').replace(/[^0-9.\-]/g,''));return isNaN(n)?null:n}
+ let m=t.match(/^(?:[A-Z][a-z]{2}, )?([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?(?:, (\d{1,2}):(\d{2})\s([AP]M))?$/);
+ if(m&&MI[m[1]]){const day=(+(m[3]||Y0))*10000+MI[m[1]]*100+(+m[2]);return m[4]?day*1440+(+m[4]%12+(m[6]==='PM'?12:0))*60+(+m[5]):day*1440}
+ if((m=t.match(/^([A-Z][a-z]{2}) (\d{4})$/))&&MI[m[1]])return((+m[2])*10000+MI[m[1]]*100)*1440;
+ if(/^\d{4}$/.test(t))return(+t)*10000*1440;
+ if((m=t.match(/^(\d{1,2}):(\d{2})\s([AP]M)$/)))return(+m[1]%12+(m[3]==='PM'?12:0))*60+(+m[2]);
+ return t}
+const sortScope=()=>[S.cur,S.tab,S.acct,S.vendor,S.day,S.cur==='custom'?S.subj:''].join('|');
+const SORTER=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+// Totals stay at the bottom and a balance forward stays at the top, whichever way the rest is sorted.
+function sortRows(v,rows){const s=S.sort;if(!s||s.scope!==sortScope()||s.dir==='none'||!v.cols[s.i])return rows;const num=!!v.cols[s.i][1],k=s.dir==='descending'?-1:1;
+ const top=rows.filter(([r])=>r.pin),bot=rows.filter(([r])=>r.tot),mid=rows.filter(([r])=>!r.pin&&!r.tot).map(x=>[x,sortVal(x[0].s&&x[0].s[s.i]!=null?x[0].s[s.i]:x[0].c[s.i],num)]);
+ mid.sort(([a,va],[b,vb])=>{if(va==null||vb==null)return va==null&&vb==null?a[1]-b[1]:va==null?1:-1;
+  const ta=typeof va,tb=typeof vb,d=ta!==tb?(ta==='number'?-1:1):ta==='number'?va-vb:SORTER.compare(va,vb);return d?d*k:a[1]-b[1]});
+ return top.concat(mid.map(x=>x[0]),bot)}
+
 /* ============ drawing ============ */
 function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,ic=(n,slot)=>K?K.icon(n,16,slot):'',view=ro();
  $('nav').innerHTML=NAV.map(([g,items],gi)=>(gi?'<cds-side-nav-divider></cds-side-nav-divider>':'')+items.map(([id,label,icn])=>{const n=id==='today'?todos().length:id==='review'?issues().length:0;
@@ -715,14 +735,15 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  let b=(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
  if(v.rows)b+=(v.stats?`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`:'')+(v.chart||'')+
    `<div class="dt"><div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${acts}</div>
-   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map(x=>`<cds-table-header-cell class="${x[1]?'num':''}">${x[0]}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head>
+   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head>
    <cds-table-body id="tb"></cds-table-body></cds-table></div><div id="after"></div></div><div id="notes"></div>`;
  $('body').innerHTML=`<div class="pane">${b}</div>`;
  drawRows(v);drawCharts()}
 // The table's rows, pager and notes are drawn on their own, so typing in search does not rebuild the page.
 function drawRows(v){const ip=$('insp'),view=ro();let s=null;
  if(v.rows){const q=S.q.toLowerCase();let rows=v.rows.map((r,i)=>[r,i]).filter(([r])=>!q||r.c.join(' ').toLowerCase().includes(q));
-  const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
+  rows=sortRows(v,rows);
+  const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
   $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}</cds-table-row>`}).join('');
   $('after').innerHTML=(rows.length?'':`<div class="empty">${S.q?`Nothing matches “${esc(S.q)}”.`:v.emptyText||'Nothing here yet.'}</div>`)+
    (total>25&&!v.plain?`<cds-pagination id="pg" page="${S.page+1}" page-size="${PS}" total-items="${total}" size="md">${[25,50,100].map(n=>`<cds-select-item value="${n}">${n}</cds-select-item>`).join('')}</cds-pagination>`:'');
@@ -740,6 +761,10 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.closest)return;
  if(FORM&&e.key==='Enter'&&t.closest('#sheet')&&!t.closest('cds-select,cds-button,cds-modal-footer-button,cds-modal-close-button')){e.preventDefault();return submitForm()}
  const row=t.closest('cds-table-row[data-a]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}});
+// Carbon's header cell asks to sort. The table would only reorder the rows on screen, as text, so the request is taken here and the page's rows are sorted instead.
+document.addEventListener('cds-table-header-cell-sort',e=>{const h=e.target;if(!h.closest||!h.closest('#body')||h.dataset.i==null)return;e.stopPropagation();
+ const i=+h.dataset.i,dir=(e.detail&&e.detail.sortDirection)||'none';S.sort=dir==='none'?null:{scope:sortScope(),i,dir};S.sel=-1;
+ h.parentNode.querySelectorAll('cds-table-header-cell').forEach(c=>{if(c!==h)c.setAttribute('sort-direction','none')});MEMO={};drawRows(VIEWS[S.cur]())},true);
 document.addEventListener('cds-search-input',e=>{if(e.target.id==='search'){S.q=(e.detail&&e.detail.value)||'';S.sel=-1;MEMO={};drawRows(VIEWS[S.cur]())}});
 document.addEventListener('cds-pagination-changed-current',e=>{S.page=e.detail.page-1;render()});
 document.addEventListener('cds-page-sizes-select-changed',e=>{S.ps=+e.detail.pageSize||50;render()});

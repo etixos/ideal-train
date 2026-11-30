@@ -11,6 +11,38 @@
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif;
   color-scheme:light;
 }
+
+/* Diamond Stop neutrals and action blue, set on Carbon's own roles. Structure follows Carbon's Gray 10 theme: a deeper page with lighter layers.
+   Values are Reports' light palette. Three are adjusted to meet Carbon's contrast floors: helper text, the field edge, and secondary text (Reports' own "mid").
+   Status and chart colours are still Carbon's. */
+:root[data-ds="1"]{
+  --cds-background:#E0DED4; --cds-background-hover:rgba(46,36,26,.08); --cds-background-active:rgba(46,36,26,.2); --cds-background-selected:rgba(46,36,26,.12); --cds-background-selected-hover:rgba(46,36,26,.16);
+  --cds-background-inverse:#3A3935; --cds-background-inverse-hover:#4A4843; --cds-overlay:rgba(31,30,28,.6);
+  --cds-layer-01:#F7F5ED; --cds-layer-02:#EEECE3; --cds-layer-03:#F7F5ED;
+  --cds-layer-hover-01:#EEECE3; --cds-layer-hover-02:#E2E0D6; --cds-layer-hover-03:#EEECE3;
+  --cds-layer-selected-01:#E2E0D6; --cds-layer-selected-02:#D8D6CC; --cds-layer-selected-03:#E2E0D6; --cds-layer-selected-hover-01:#D8D6CC;
+  --cds-layer-active-01:#C9C6BC; --cds-layer-active-02:#BDB9AD;
+  --cds-layer-accent-01:#E2E0D6; --cds-layer-accent-02:#D8D6CC; --cds-layer-accent-03:#E2E0D6; --cds-layer-accent-hover-01:#D8D6CC; --cds-layer-accent-active-01:#C9C6BC;
+  --cds-layer-selected-inverse:#2E241A; --cds-layer-selected-disabled:#8A877F;
+  --cds-field-01:#F7F5ED; --cds-field-02:#EEECE3; --cds-field-03:#F7F5ED; --cds-field-hover-01:#EEECE3; --cds-field-hover-02:#E2E0D6; --cds-field-hover-03:#EEECE3;
+  --cds-border-subtle-00:#C9C6BC; --cds-border-subtle-01:#D5D2C8; --cds-border-subtle-02:#C9C6BC; --cds-border-subtle-03:#D5D2C8; --cds-border-subtle-selected-01:#C9C6BC;
+  --cds-border-strong-01:#837D6A; --cds-border-strong-02:#837D6A; --cds-border-strong-03:#837D6A; --cds-border-tile-01:#C9C6BC; --cds-border-inverse:#2E241A; --cds-border-disabled:#C9C6BC;
+  --cds-text-primary:#2E241A; --cds-text-secondary:#4F4840; --cds-text-helper:#62625F; --cds-text-placeholder:#8A877F; --cds-text-on-color:#F4F1EA; --cds-text-inverse:#F4F1EA; --cds-text-disabled:rgba(46,36,26,.3);
+  --cds-icon-primary:#2E241A; --cds-icon-secondary:#4F4840; --cds-icon-on-color:#F4F1EA; --cds-icon-inverse:#F4F1EA; --cds-icon-disabled:rgba(46,36,26,.3);
+  --cds-interactive:#3A5068; --cds-border-interactive:#3A5068; --cds-focus:#3A5068; --cds-focus-inset:#F7F5ED; --cds-background-brand:#3A5068;
+  --cds-link-primary:#3A5068; --cds-link-primary-hover:#2B3C4F; --cds-link-secondary:#2B3C4F; --cds-link-visited:#5D5264; --cds-icon-interactive:#3A5068;
+  --cds-button-primary:#3A5068; --cds-button-primary-hover:#2B3C4F; --cds-button-primary-active:#22303F;
+  --cds-button-secondary:#4F4840; --cds-button-secondary-hover:#3E3832; --cds-button-secondary-active:#2E241A;
+  --cds-button-tertiary:#3A5068; --cds-button-tertiary-hover:#2B3C4F; --cds-button-tertiary-active:#22303F; --cds-button-disabled:#C9C6BC;
+  --cds-highlight:#D9E0E8; --cds-skeleton-background:#EEECE3; --cds-skeleton-element:#C9C6BC; --cds-toggle-off:#837D6A;
+  --header-text:#C4BFB2; --header-hover:#3A3935; --on-color:#F4F1EA;
+}
+/* The header keeps Carbon's high-contrast treatment, in Reports' night paper and ink. */
+:root[data-ds="1"] cds-header{
+  --cds-background:#1F1E1C; --cds-background-hover:rgba(232,226,216,.12); --cds-background-active:rgba(232,226,216,.3); --cds-background-selected:rgba(232,226,216,.2);
+  --cds-layer-01:#3A3935; --cds-layer-hover-01:#4A4843; --cds-layer-accent-01:#4A4843; --cds-border-subtle-00:#3A3935; --cds-border-subtle-01:#4E4D47; --cds-border-subtle:#3A3935;
+  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9;
+}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.28572 var(--font);letter-spacing:.16px}
 *,*::before,*::after{box-sizing:border-box}
@@ -813,7 +845,7 @@ function sortRows(v,rows){const s=S.sort;if(!s||s.scope!==sortScope()||s.dir==='
 
 /* ============ drawing ============ */
 function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,ic=(n,slot)=>K?K.icon(n,16,slot):'',view=ro();
- $('nav').innerHTML=NAV.map(([g,items],gi)=>(gi?'<cds-side-nav-divider></cds-side-nav-divider>':'')+items.map(([id,label,icn])=>{return`<cds-side-nav-link href="#${id}" ${id===S.cur?'active':''} ${on(()=>go(id))}>${ic(icn,'title-icon')}${label}</cds-side-nav-link>`}).join('')).join('')+`<div class="foot">Invented figures, Jan 2024 to Nov 2026. Your entries are saved on this device.<button type="button" id="reset">Reset sample data</button></div>`;
+ $('nav').innerHTML=NAV.map(([g,items],gi)=>(gi?'<cds-side-nav-divider></cds-side-nav-divider>':'')+items.map(([id,label,icn])=>{return`<cds-side-nav-link href="#${id}" ${id===S.cur?'active':''} ${on(()=>go(id))}>${ic(icn,'title-icon')}${label}</cds-side-nav-link>`}).join('')).join('')+`<div class="foot">Invented figures, Jan 2024 to Nov 2026. Your entries are saved on this device.<button type="button" id="reset">Reset sample data</button><button type="button" id="themeSwap">${document.documentElement.dataset.ds?'Show Carbon’s own colours':'Show Diamond Stop colours'}</button></div>`;
  {const n=issues().length,rb=$('revBtn'),lab=n?`Review: ${n} to look at`:'Review: nothing to look at';rb.setAttribute('aria-label',lab);rb.setAttribute('tooltip-text',lab);rb.innerHTML=(K?K.icon('flag',20,'icon'):'')+(n?`<cds-badge-indicator slot="badge-indicator" count="${n}"></cds-badge-indicator>`:'')}
  const v=VIEWS[S.cur]();
  const btn=(a,size,slot)=>`<cds-button ${slot?`slot="${slot}"`:''} kind="${a.pri?'primary':'ghost'}" size="${size||'lg'}" ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`;
@@ -863,6 +895,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('#imgo'))return doImport();
  if(t.closest('cds-overflow-menu')){const it=t.closest('cds-menu-item');if(!it||!it.hasAttribute('data-a'))return}
  if(t.closest('#reset')){try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){};return}
+ if(t.closest('#themeSwap')){const r=document.documentElement;if(r.dataset.ds)delete r.dataset.ds;else r.dataset.ds='1';try{localStorage.setItem('ds-theme',r.dataset.ds?'ds':'carbon')}catch(e){}return render()}
  if(t.closest('#revBtn')){go('review');return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
 // Carbon's menu moves focus to its first item before it has placed itself, which scrolls the table. Hold the table where it was while it opens.
@@ -900,6 +933,8 @@ narrow.addEventListener('change',fit);fit();
 document.addEventListener('cds-header-menu-button-toggled',e=>{sideNav.expanded=!!e.detail.active});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.cur){go(h);render()}});
 window.app={exported(ok,file){toast(ok?`Exported ${file}.`:`The file could not be saved.`,ok?'done':'info')},go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
+// Diamond Stop's neutrals and blue are the default; the link in the side menu switches back to Carbon's for comparison.
+{let th='ds';try{th=localStorage.getItem('ds-theme')||'ds'}catch(e){}if(th==='ds')document.documentElement.dataset.ds='1'}
 $('sideLogo').innerHTML=$('logoT').innerHTML;
 go(location.hash.slice(1)||'today');render();
 </script>

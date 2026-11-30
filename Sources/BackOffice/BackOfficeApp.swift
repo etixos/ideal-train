@@ -30,6 +30,14 @@ struct BackOfficeApp: App {
                 Button("Find") { model.run("window.app && app.find()") }
                     .keyboardShortcut("f", modifiers: .command)
             }
+            CommandMenu("Data") {
+                Toggle("Sample data", isOn: Binding(get: { model.mode == .sample }, set: { if $0 { model.setMode(.sample) } }))
+                Toggle("Real data", isOn: Binding(get: { model.mode == .real }, set: { if $0 { model.setMode(.real) } }))
+                Divider()
+                Button("Discard my changes") { model.discardRealChanges() }
+                    .disabled(model.mode != .real)
+                Button("Reload real data from Reports…") { model.explainReload() }
+            }
             CommandMenu("Go") {
                 ForEach(0..<WebModel.sections.count, id: \.self) { index in
                     let section = WebModel.sections[index]
@@ -53,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+/// Sample is the invented data set. Real is a copy of the store's figures made by tools/reports_to_backoffice.py.
+enum DataMode: String {
+    case sample, real
 }
 
 struct NavSection {
@@ -81,7 +94,15 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
 
     let webView: WKWebView
     private let content: WKUserContentController
+    /// The invented data set and its edits.
     private let saveURL: URL
+    /// The converter's output. The app only ever reads it.
+    private let realURL: URL
+    /// Edits made in Real mode, so the converted copy stays as it came from Reports.
+    private let workingURL: URL
+    @Published private(set) var mode: DataMode = .sample
+
+    private var hasRealData: Bool { FileManager.default.fileExists(atPath: realURL.path) }
 
     override init() {
         let files = FileManager.default
@@ -89,14 +110,20 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
         let folder = support.appendingPathComponent("DiamondStopBackOffice", isDirectory: true)
         try? files.createDirectory(at: folder, withIntermediateDirectories: true)
         saveURL = folder.appendingPathComponent("prototype-data.json")
+        realURL = folder.appendingPathComponent("real-data.json")
+        workingURL = folder.appendingPathComponent("real-working.json")
 
         content = WKUserContentController()
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = content
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        if UserDefaults.standard.string(forKey: "dataMode") == DataMode.real.rawValue, hasRealData {
+            mode = .real
+        }
 
         content.add(self, name: "store")
+        content.add(self, name: "storeReal")
         content.add(self, name: "export")
         installSavedData()
         loadPage()
@@ -106,7 +133,8 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
     private func installSavedData() {
         content.removeAllUserScripts()
         var source = "window.__MAC__ = true;"
-        if let data = try? Data(contentsOf: saveURL),
+        let url = mode == .sample ? saveURL : (FileManager.default.fileExists(atPath: workingURL.path) ? workingURL : realURL)
+        if let data = try? Data(contentsOf: url),
            (try? JSONSerialization.jsonObject(with: data)) != nil,
            let text = String(data: data, encoding: .utf8) {
             source += "window.__SAVED__ = " + text + ";"
@@ -130,6 +158,49 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
             webView.loadFileURL(folder.appendingPathComponent("index.html"), allowingReadAccessTo: folder)
         } else {
             webView.loadHTMLString("<p style=\"font: 14px -apple-system; padding: 32px\">The interface files are missing. Run scripts/build-app.sh first.</p>", baseURL: nil)
+        }
+    }
+
+    func setMode(_ newMode: DataMode) {
+        guard newMode != mode else { return }
+        if newMode == .real, !hasRealData {
+            let alert = NSAlert()
+            alert.messageText = "No real data yet"
+            alert.informativeText = "Run the converter first. Data, Reload real data from Reports explains how."
+            alert.runModal()
+            return
+        }
+        mode = newMode
+        UserDefaults.standard.set(newMode.rawValue, forKey: "dataMode")
+        installSavedData()
+        webView.reload()
+    }
+
+    /// Starts Real mode again from the converted copy.
+    func discardRealChanges() {
+        guard mode == .real else { return }
+        let alert = NSAlert()
+        alert.messageText = "Discard your changes to the real figures?"
+        alert.informativeText = "Everything you entered in Real mode goes. The figures go back to the copy taken from Reports."
+        alert.addButton(withTitle: "Discard")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        try? FileManager.default.removeItem(at: workingURL)
+        installSavedData()
+        webView.reload()
+    }
+
+    /// The app never reads Reports itself. This only says how to run the converter.
+    func explainReload() {
+        let command = "python3 tools/reports_to_backoffice.py"
+        let alert = NSAlert()
+        alert.messageText = "Reload real data from Reports"
+        alert.informativeText = "This app never reads Reports. In Terminal, in the ideal-train folder, run:\n\n\(command)\n\nIt copies Reports' files to a temporary folder, reads the copies, writes a new real-data.json and deletes the copies. Then choose Data, Discard my changes to start from the new copy."
+        alert.addButton(withTitle: "Copy Command")
+        alert.addButton(withTitle: "OK")
+        if alert.runModal() == .alertFirstButtonReturn {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(command, forType: .string)
         }
     }
 
@@ -215,13 +286,22 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
             exportFile(name: object["name"] as? String ?? "Report", format: object["format"] as? String ?? "csv", csv: object["csv"] as? String ?? "")
             return
         }
-        guard message.name == "store", let body = message.body as? String else { return }
+        guard let body = message.body as? String else { return }
+        // Real mode saves to the working copy only. Sample mode saves to the sample file only. "Reset" only ever touches the sample file.
+        if message.name == "storeReal" {
+            guard mode == .real, body != "reset" else { return }
+            try? Data(body.utf8).write(to: workingURL, options: .atomic)
+            return
+        }
+        guard message.name == "store" else { return }
         if body == "reset" {
             try? FileManager.default.removeItem(at: saveURL)
-            installSavedData()
-            webView.reload()
-        } else if let data = body.data(using: .utf8) {
-            try? data.write(to: saveURL, options: .atomic)
+            if mode == .sample {
+                installSavedData()
+                webView.reload()
+            }
+        } else if mode == .sample {
+            try? Data(body.utf8).write(to: saveURL, options: .atomic)
         }
     }
 }

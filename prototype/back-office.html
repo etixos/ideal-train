@@ -415,28 +415,28 @@ function openRcpt(d){go('transactions');S.D=d}
 /* ============ entry sheets ============ */
 let FORM=null,IMPORT=null;
 const mdy=d=>d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);
-function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt?' (optional)':'');
- if(x.type==='select')return`<cds-select id="${id}" label-text="${lab}" value="${esc(x.val||x.opts[0][0])}">${x.opts.map(o=>`<cds-select-item value="${esc(o[0])}">${esc(o[1])}</cds-select-item>`).join('')}</cds-select>`;
- if(x.type==='date')return`<cds-date-picker id="${id}" date-format="m/d/Y" value="${esc(x.val)}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${lab}" placeholder="mm/dd/yyyy"></cds-date-picker-input></cds-date-picker>`;
- if(x.type==='radio')return`<cds-radio-button-group id="${id}" legend-text="${lab}" name="${id}" orientation="horizontal">${x.opts.map(o=>`<cds-radio-button value="${esc(o[0])}" label-text="${esc(o[1])}" ${o[0]===x.val?'checked':''}></cds-radio-button>`).join('')}</cds-radio-button-group>`;
- if(x.type==='number')return`<cds-number-input id="${id}" label="${lab}" value="${esc(x.val??'')}" step="any" hide-steppers allow-empty></cds-number-input>`;
- return`<cds-text-input id="${id}" label="${lab}" value="${esc(x.val??'')}"></cds-text-input>`}
+function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt&&!(FORM&&FORM.ro)?' (optional)':''),RO=FORM&&FORM.ro?' readonly':'';
+ if(x.type==='select')return`<cds-select id="${id}" label-text="${lab}" value="${esc(x.val||x.opts[0][0])}"${RO}>${x.opts.map(o=>`<cds-select-item value="${esc(o[0])}">${esc(o[1])}</cds-select-item>`).join('')}</cds-select>`;
+ if(x.type==='date')return`<cds-date-picker id="${id}" date-format="m/d/Y" value="${esc(x.val)}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"${RO}><cds-date-picker-input kind="single" label-text="${lab}" placeholder="mm/dd/yyyy"></cds-date-picker-input></cds-date-picker>`;
+ if(x.type==='radio')return`<cds-radio-button-group id="${id}" legend-text="${lab}" name="${id}" orientation="horizontal"${RO}>${x.opts.map(o=>`<cds-radio-button value="${esc(o[0])}" label-text="${esc(o[1])}" ${o[0]===x.val?'checked':''}></cds-radio-button>`).join('')}</cds-radio-button-group>`;
+ if(x.type==='number')return`<cds-number-input id="${id}" label="${lab}" value="${esc(x.val??'')}" step="any" hide-steppers allow-empty${RO}></cds-number-input>`;
+ return`<cds-text-input id="${id}" label="${lab}" value="${esc(x.val??'')}"${RO}></cds-text-input>`}
 // Carbon: up to five inputs go in a modal, more go in a side panel.
 // Carbon: a tearsheet when a modal would scroll or the task has steps; up to five inputs go in a modal, more in a side panel.
-function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note&&!f.sheet?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff${f.sheet?' ts':''}">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
+function openForm(f){if(ro()&&!f.any){if(!f.view)return;f.ro=1;f.note='View only: you can see this entry but not change it.'+(f.roNote?' '+f.roNote:'')}FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note&&!f.sheet?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff${f.sheet?' ts':''}">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
  if(f.sheet){h.innerHTML=`<cds-tearsheet id="ts" variant="wide" summary-content-width="22rem" prevent-close-on-click-outside aria-label="${esc(f.title)}"><cds-tearsheet-header><cds-tearsheet-header-content title="${esc(f.title)}">${f.label?`<label slot="label">${esc(f.label)}</label>`:''}${f.note?`<span slot="description">${esc(f.note)}</span>`:''}</cds-tearsheet-header-content></cds-tearsheet-header>
   <cds-tearsheet-body><div slot="main-content" class="tsmain">${body}</div><cds-tearsheet-summary-content slot="summary-content"><div class="tssum" id="live"></div></cds-tearsheet-summary-content></cds-tearsheet-body><cds-tearsheet-footer></cds-tearsheet-footer></cds-tearsheet>`;
-  const el=h.firstElementChild;el.querySelector('cds-tearsheet-footer').actions=[{kind:'secondary',label:'Cancel',onClick:()=>closeForm()},{kind:'primary',label:f.ok||'Save',onClick:()=>submitForm()}];
+  const el=h.firstElementChild;el.querySelector('cds-tearsheet-footer').actions=f.ro?[{kind:'secondary',label:'Close',onClick:()=>closeForm()}]:[{kind:'secondary',label:'Cancel',onClick:()=>closeForm()},{kind:'primary',label:f.ok||'Save',onClick:()=>submitForm()}];
   liveForm();requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)});return}
  h.innerHTML=f.fields.length>5
-  ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button></cds-side-panel>`
-  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
+  ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}${f.ro?'':`<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button>`}</cds-side-panel>`
+  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body>${f.ro?'':`<cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer>`}</cds-modal>`;
  const el=h.firstElementChild;requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)})}
 function closeForm(){FORM=null;IMPORT=null;$('sheet').innerHTML=''}
 // The figures as typed so far, with blanks and half-typed numbers counted as nothing. Used for the live summary.
 function draftVals(){const v={};FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=el?String(el.value??'').trim():'';v[x.k]=x.type==='number'?(parseFloat(raw)||0):raw});return v}
 function liveForm(){const el=$('live');if(FORM&&FORM.live&&el)el.innerHTML=FORM.live(draftVals())}
-function submitForm(){const v={};let bad='';
+function submitForm(){if(!FORM||FORM.ro)return;const v={};let bad='';
  FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'||x.type==='radio'?String(x.val||x.opts[0][0]):'');
   if(x.type==='number'){if(raw===''&&x.opt){v[x.k]=null;return}const n=parseFloat(raw);if(isNaN(n)||(!x.neg&&n<0))bad=bad||`Enter a number for ${x.label}.`;v[x.k]=n}
   else if(x.type==='date'){if(!(raw>=START&&raw<=TODAY))bad=bad||`Choose a date from ${fd(START)} to ${fd(TODAY)}.`;v[x.k]=raw}
@@ -476,13 +476,13 @@ const figSet=(x,k,v)=>{const[a,b]=k.split(':');if(a==='dept')x.depts[b]=v;else i
 const figFmt=(k,v)=>k.startsWith('gal:')?nf(v,3)+' gal':$m(v);
 const figTyped=k=>k.startsWith('lt')||k==='driveOff';
 function correctForm(d,k){const x=DAYS[d],cur=figGet(x,k),typed=figTyped(k),g=k.startsWith('gal:');
- openForm({title:`${typed?'Change':'Correct'} ${figLabel(k)} · ${fd(d)}`,note:typed?'This figure is typed in by hand, not read from the store close.':x.src[k]!==undefined?`Store close figure: ${figFmt(k,x.src[k])}. It is kept beside your correction.`:'The store close figure is kept beside your correction.',
-  fields:[F('v',typed?'Figure':'Correct figure','number',g?cur.toFixed(3):cur.toFixed(2),{neg:1}),F('why','Reason','text',x.why[k]||'')],
+ openForm({view:1,roNote:x.src[k]!==undefined?`Store close figure: ${figFmt(k,x.src[k])}.`:'',title:ro()?`${figLabel(k)} · ${fd(d)}`:`${typed?'Change':'Correct'} ${figLabel(k)} · ${fd(d)}`,note:typed?'This figure is typed in by hand, not read from the store close.':x.src[k]!==undefined?`Store close figure: ${figFmt(k,x.src[k])}. It is kept beside your correction.`:'The store close figure is kept beside your correction.',
+  fields:[F('v',typed||ro()?'Figure':'Correct figure','number',g?cur.toFixed(3):cur.toFixed(2),{neg:1}),F('why','Reason','text',x.why[k]||'')],
   save(v){const nv=g?r3(v.v):r2(v.v);if(Math.abs(nv-cur)<.0005)return'!That is the figure already there. Enter the corrected one.';
    if(!typed){if(x.src[k]===undefined)x.src[k]=cur;if(Math.abs(nv-x.src[k])<.0005){delete x.src[k];delete x.why[k]}else x.why[k]=v.why}
    figSet(x,k,nv);return`${typed?'Changed':'Corrected'} ${figLabel(k)} for ${fd(d)} from ${figFmt(k,cur)} to ${figFmt(k,nv)}. Reason: ${v.why}`}})}
-const fig=(d,k,label,val)=>{const x=DAYS[d],c=x.src[k]!==undefined;return`<button type="button" class="kv fig" ${ro()?'disabled':on(()=>correctForm(d,k))}><span>${esc(label||figLabel(k))}${c?`<small>Store close ${esc(figFmt(k,x.src[k]))} · ${esc(x.why[k]||'')}</small>`:''}</span><span>${esc(val??figFmt(k,figGet(x,k)))}</span></button>`};
-function payoutForm(d,p){openForm({title:p?'Edit payment':'New payment',note:'Cash that left the drawer. It lowers the expected deposit for that day.',
+const fig=(d,k,label,val)=>{const x=DAYS[d],c=x.src[k]!==undefined;return`<button type="button" class="kv fig" ${on(()=>correctForm(d,k))}><span>${esc(label||figLabel(k))}${c?`<small>Store close ${esc(figFmt(k,x.src[k]))} · ${esc(x.why[k]||'')}</small>`:''}</span><span>${esc(val??figFmt(k,figGet(x,k)))}</span></button>`};
+function payoutForm(d,p){openForm({view:!!p,title:p?(ro()?'Payment':'Edit payment'):'New payment',note:'Cash that left the drawer. It lowers the expected deposit for that day.',
  fields:[F('type','Type','select',p?p.type:'Store expense',{opts:['Store expense','Cash payroll','Loan','Other'].map(m=>[m,m])}),F('who','Paid to','text',p?p.who:''),F('amt','Amount','number',p?p.amt.toFixed(2):''),F('date','Date','date',p?p.date:d),F('note','Note','text',p?p.note:'',{opt:1})],
  save(v){if(v.amt<=0)return'!Enter an amount above zero.';v.amt=r2(v.amt);if(p){const was=`${$m(p.amt)} on ${fd(p.date)}`;Object.assign(p,v);return`Changed the ${v.type.toLowerCase()} to ${v.who} from ${was} to ${$m(v.amt)} on ${fd(v.date)}.`}
   PAYOUT.push(Object.assign({id:PAYOUT.length},v));return`Added ${v.type.toLowerCase()} of ${$m(v.amt)} to ${v.who} on ${fd(v.date)}. That day’s expected deposit dropped by the same amount.`}})}
@@ -507,8 +507,9 @@ function enterInvForm(o){const dl=DELIV.find(x=>x.inv===o.id),tc=dl.cost,ta=o.am
   return`Entered Sunoco invoice ${v.no} for the ${fd(dl.date)} load: ${nf(v.gal)} gallons, ${$m(o.amt)}. The ticket said ${nf(was)} gallons, so the tank’s figures for that day changed.`}})}
 function dayForm(d,kind){const x=DAYS[d];
  if(kind==='count'){const c=x.count||{},bills=[[100,'$100 bills'],[50,'$50 bills'],[20,'$20 bills'],[10,'$10 bills'],[5,'$5 bills'],[1,'$1 bills']];
-  const exp=T(d).expected;openForm({title:'Count deposit',label:fdl(d),sheet:1,note:'Enter how many of each bill, then coins and checks in dollars. The total and over / short follow as you type.',
-  live(v){const ln=bills.map(([k,l])=>[`${l} · ${nf(v['n'+k])}`,(v['n'+k]||0)*k]).concat([['Coins',v.coins||0],['Checks',v.checks||0]]),sum=r2(ln.reduce((s,x)=>s+x[1],0)),os=r2(sum-exp);
+  const exp=T(d).expected,whole=ro()&&!x.count;openForm({view:1,title:'Count deposit',label:fdl(d),sheet:1,note:'Enter how many of each bill, then coins and checks in dollars. The total and over / short follow as you type.',
+  live(v){if(whole)return`<h3>Count</h3><dl class="pairs"><dt class="tot">Counted</dt><dd class="tot">${$m(x.counted)}</dd><dt>Expected</dt><dd>${$m(exp)}</dd><dt class="tot">Over / short</dt><dd class="tot">${x.counted==null?'—':sg(r2(x.counted-exp))}</dd></dl><p class="hint">${x.counted==null?'Not counted yet.':'This count was entered as one total, not bill by bill.'}</p>`;
+   const ln=bills.map(([k,l])=>[`${l} · ${nf(v['n'+k])}`,(v['n'+k]||0)*k]).concat([['Coins',v.coins||0],['Checks',v.checks||0]]),sum=r2(ln.reduce((s,x)=>s+x[1],0)),os=r2(sum-exp);
    return`<h3>Running total</h3><dl class="pairs">${ln.map(x=>`<dt>${esc(x[0])}</dt><dd>${$m(x[1])}</dd>`).join('')}<dt class="tot">Counted</dt><dd class="tot">${$m(sum)}</dd><dt>Expected</dt><dd>${$m(exp)}</dd><dt class="tot">Over / short</dt><dd class="tot">${sg(os)}</dd></dl>
     ${Math.abs(os)>=20?`<cds-inline-notification class="inl" kind="warning" low-contrast hide-close-button title="${os<0?'Short':'Over'} by ${esc($m(Math.abs(os)))}" subtitle="Count again before you save. Review lists the day if it stays."></cds-inline-notification>`:''}`},
   fields:bills.map(([k,l])=>F('n'+k,l,'number',c['n'+k]??'',{opt:1})).concat([F('coins','Coins, dollars','number',c.coins??'',{opt:1}),F('checks','Checks, dollars','number',c.checks??(T(d).pay?T(d).pay.toFixed(2):''),{opt:1})]),
@@ -639,13 +640,13 @@ function daySheet(d){const x=DAYS[d],t=T(d),st=dstat(d),al=issues().filter(i=>i.
   </div>
   <div class="stack">
    <div class="box"><h3>Where the money went</h3>${kv('Total sales',$m(t.total),null,'tot')}${fig(d,'cards','Cards',$m(-x.cards))}${fig(d,'loyalty','Tobacco loyalty',$m(-x.loyalty))}${kv('House charges',$m(-t.house),()=>openRcpt(d))}${kv('Lottery payouts',$m(-t.payout))}${kv('Paid out from the register',$m(-t.out))}${fig(d,'driveOff','Drive-offs',$m(-x.driveOff))}${kv('Account payments received','+'+$m(t.pay),()=>openRcpt(d))}
-    ${kv('Expected deposit',$m(t.expected),null,'tot')}<button type="button" class="kv fig" ${ro()?'disabled':on(()=>dayForm(d,'count'))}><span>Counted</span><span>${$m(t.counted)}</span></button>${kv('Over / short',sg(t.os),null,'tot')}</div>
+    ${kv('Expected deposit',$m(t.expected),null,'tot')}<button type="button" class="kv fig" ${on(()=>dayForm(d,'count'))}><span>Counted</span><span>${$m(t.counted)}</span></button>${kv('Over / short',sg(t.os),null,'tot')}</div>
    <div class="box"><h3>Paid out from the register<cds-button kind="ghost" size="sm" ${ro()?'disabled':on(()=>payoutForm(d))}>New</cds-button></h3>
     ${pays.map(o=>kv(`${vend(o.vendor).name} · ${o.no}`,$m(o.amt),()=>{go('invoices');S.tab='All';S.q=o.no;S.P={...S.P,mode:'Month',key:o.date.slice(0,7)}})).join('')}
-    ${outs.map(p=>`<button type="button" class="kv fig" ${ro()?'disabled':on(()=>payoutForm(d,p))}><span>${esc(p.type)} · ${esc(p.who)}${p.note?`<small>${esc(p.note)}</small>`:''}</span><span>${$m(p.amt)}</span></button>`).join('')}
+    ${outs.map(p=>`<button type="button" class="kv fig" ${on(()=>payoutForm(d,p))}><span>${esc(p.type)} · ${esc(p.who)}${p.note?`<small>${esc(p.note)}</small>`:''}</span><span>${$m(p.amt)}</span></button>`).join('')}
     ${pays.length+outs.length?'':'<div class="kv"><span>Nothing was paid out.</span><span></span></div>'}</div>
   </div>
- </div><p class="hint">${nf(x.stats.customers)} customers · ${x.stats.voids} voids · ${x.stats.noSales} no-sales. Click a figure to correct it. The store close figure is always kept, and later entries are accepted on a verified day.</p>`;
+ </div><p class="hint">${nf(x.stats.customers)} customers · ${x.stats.voids} voids · ${x.stats.noSales} no-sales. ${ro()?'Click a figure to see it. View only: nothing can be changed.':'Click a figure to correct it.'} The store close figure is always kept, and later entries are accepted on a verified day.</p>`;
  return{title:fdl(d),back:()=>{S.day=null},backLabel:'Daily reports',pillTitle:st,html,
   acts:[{l:'Count deposit',edit:1,fn:()=>dayForm(d,'count')}].concat(st==='Verified'?[]:[{l:st==='Changed'?'Verify again':'Verify',pri:1,edit:1,fn:()=>{if(x.counted==null)return toast('Count the deposit first.','info');x.status='Verified';x.vexp=T(d).expected;toast(`Verified ${fd(d)} with over / short of ${sg(T(d).os)}.`)}}])}}
 function postRow(p,L,bal){const a=acct(p.acct),dead=L.dead.has(p.id);

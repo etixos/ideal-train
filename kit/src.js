@@ -6,6 +6,7 @@ import '@carbon/web-components/es/components/content-switcher/index.js';
 import '@carbon/web-components/es/components/tile/index.js';
 import '@carbon/web-components/es/components/breadcrumb/index.js';
 import '@carbon/web-components/es/components/data-table/index.js';
+import '@carbon/web-components/es/components/overflow-menu/index.js';
 import '@carbon/web-components/es/components/pagination/index.js';
 import '@carbon/web-components/es/components/modal/index.js';
 import '@carbon/web-components/es/components/text-input/index.js';
@@ -51,10 +52,12 @@ import printer from '@carbon/icons/svg/32/printer.svg';
 import checkmarkFilled from '@carbon/icons/svg/32/checkmark--filled.svg';
 import warningAltFilled from '@carbon/icons/svg/32/warning--alt--filled.svg';
 import errorFilled from '@carbon/icons/svg/32/error--filled.svg';
+import overflowMenuVertical from '@carbon/icons/svg/32/overflow-menu--vertical.svg';
 
 const ICONS = { home, flag, report, receipt, 'gas-station': gasStation, ticket, tag, finance, 'piggy-bank': piggyBank, 'delivery-truck': deliveryTruck,
   document: document_, money: chartColumn, catalog, 'recently-viewed': recentlyViewed, add, edit, close, 'chevron--left': chevronLeft, 'chevron--right': chevronRight,
-  'arrow--right': arrowRight, printer, 'checkmark--filled': checkmarkFilled, 'warning--alt--filled': warningAltFilled, 'error--filled': errorFilled };
+  'arrow--right': arrowRight, printer, 'checkmark--filled': checkmarkFilled, 'warning--alt--filled': warningAltFilled, 'error--filled': errorFilled,
+  'overflow-menu--vertical': overflowMenuVertical };
 
 const vars = (theme) => Object.keys(theme).filter((k) => typeof theme[k] === 'string').map((k) => `--cds-${formatTokenName(k)}:${theme[k]}`).join(';');
 const context = '--cds-layer:var(--cds-layer-01);--cds-layer-hover:var(--cds-layer-hover-01);--cds-layer-active:var(--cds-layer-active-01);--cds-layer-selected:var(--cds-layer-selected-01);--cds-layer-selected-hover:var(--cds-layer-selected-hover-01);--cds-layer-accent:var(--cds-layer-accent-01);--cds-layer-accent-hover:var(--cds-layer-accent-hover-01);--cds-layer-accent-active:var(--cds-layer-accent-active-01);--cds-field:var(--cds-field-01);--cds-field-hover:var(--cds-field-hover-01);--cds-border-subtle:var(--cds-border-subtle-00);--cds-border-subtle-selected:var(--cds-border-subtle-selected-01);--cds-border-strong:var(--cds-border-strong-01);--cds-border-tile:var(--cds-border-tile-01)';

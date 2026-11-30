@@ -11,6 +11,10 @@ All figures are invented. Nothing here reads or writes real store data.
 - `Sources/BackOffice/BackOfficeApp.swift` is the Mac app. It shows that page in a window and adds a menu bar, shortcuts, printing and saving.
 - `Resources/fonts` holds IBM Plex Sans (SIL Open Font License, see `LICENSE.txt` there), so the app works offline.
 
+## Real figures (this Mac only)
+
+`tools/reports_to_backoffice.py` copies the store's real figures out of the Reports app into `~/Library/Application Support/DiamondStopBackOffice/real-data.json`. It copies Reports' files to a temporary folder, reads only the copies and deletes them; Reports never changes. In the Mac app, the Data menu switches between Sample data and Real data. Edits in Real mode go to `real-working.json`; Data, Discard my changes starts again from the converted copy. Real data files are never committed.
+
 ## Made-up situations
 
 The sample data carries thirteen situations from June to November 2026 where a figure has to be edited: a pay advance nobody wrote down, a drive-off, lottery rung wrong three different ways, a miscounted deposit, a mistyped tank reading, a load entered from the driver's ticket, a charge on the wrong account, a returned check, a short-shipped invoice, a payment entered on the wrong day and a payment entered twice. The Review section lists them, explains each one and links to where it is fixed. A line clears by itself when the figures agree again.

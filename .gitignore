@@ -3,3 +3,7 @@ build/
 .DS_Store
 kit/node_modules/
 kit/.node/
+# Real store figures never enter git
+real-data.json
+real-working.json
+prototype-data.json

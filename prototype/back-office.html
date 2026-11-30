@@ -123,15 +123,28 @@ cds-table-cell.ofm,cds-table-header-cell.ofm{width:48px;padding:0}
 .pairs dd cds-shape-indicator{justify-content:flex-end}
 .lines{display:flex;flex-direction:column;margin-top:16px}
 .lines h3{font-size:14px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--line-01)}
-.split{display:grid;grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:start}.split.one{grid-template-columns:minmax(0,1fr)}
-.mlist{display:flex;flex-direction:column;background:var(--layer);position:sticky;top:0;max-height:calc(100vh - 96px);overflow:auto}
-.mi{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border:0;border-bottom:1px solid var(--line-01);border-left:3px solid transparent;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
-.mi>span{display:flex;justify-content:space-between;align-items:center;gap:16px}.mi b{font-weight:600}.mi i{font-style:normal;color:var(--text-2);font-size:12px}
+.fgrid{display:grid;grid-template-columns:320px minmax(0,2fr) minmax(0,1fr);gap:32px;align-items:start}
+.fgrid.band{align-items:stretch}.fgrid.one{grid-template-columns:minmax(0,1fr)}
+.grades{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px}
+.stat small{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+.mini{margin-top:16px;display:flex;flex-direction:column;gap:4px}.mini div{display:flex;justify-content:space-between;gap:16px;font-size:12px;letter-spacing:.32px}.mini dt{color:var(--text-2)}.mini dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.lcol{position:sticky;top:0;display:flex;flex-direction:column;max-height:calc(100vh - 96px);min-width:0}
+.mlist{display:flex;flex-direction:column;background:var(--layer);overflow:auto}
+.mi{display:flex;flex-direction:column;gap:4px;padding:12px 16px 12px 13px;border:0;border-bottom:1px solid var(--line-01);border-left:3px solid transparent;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.mi>span{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:20px}.mi b{font-weight:600}.mi i{font-style:normal;color:var(--text-2);font-size:12px;letter-spacing:.32px}
 .mi:hover{background:var(--cds-layer-hover-01)}.mi[aria-current]{background:var(--cds-layer-selected-01);border-left-color:var(--cds-border-interactive)}
 .mi:focus-visible{outline:2px solid var(--cds-focus);outline-offset:-2px}
-.det{display:flex;flex-direction:column;gap:24px;min-width:0;container-type:inline-size}
-.dhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:40px}.dhead h2{font-size:20px;line-height:28px;font-weight:400}
-@container (max-width:720px){.det .invg{grid-template-columns:minmax(0,1fr)}}
+.det{grid-column:2/4;display:grid;grid-template-columns:subgrid;gap:24px 32px;align-items:start;min-width:0}
+.dhead{grid-column:1/-1;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;min-height:48px;padding-bottom:16px;border-bottom:1px solid var(--line)}.dhead h2{font-size:28px;line-height:36px;font-weight:400}.dhead cds-shape-indicator{padding-bottom:8px}
+.over{font-size:12px;letter-spacing:.32px;color:var(--text-2)}
+.fmain,.frail,.flines{display:flex;flex-direction:column;gap:24px;min-width:0}.flines{gap:0}.flines .facts h3{border-bottom:0}.fmain{grid-column:1/-1}.fmain .hint{margin-top:-16px}
+.lead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 32px}.lead dt{font-size:12px;letter-spacing:.32px;color:var(--text-2);padding-bottom:4px}.lead dd{margin:0;font-size:16px;line-height:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fpage{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px;align-items:start}
+.facts h3{font-size:14px;line-height:18px;font-weight:600;letter-spacing:.16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.facts dl{display:flex;flex-direction:column}.facts dl>div{padding:8px 0;border-bottom:1px solid var(--line-01)}.facts dt{font-size:12px;letter-spacing:.32px;color:var(--text-2)}.facts dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.lk{border:0;background:none;padding:0;font:inherit;letter-spacing:inherit;color:var(--cds-link-primary);cursor:pointer;text-align:left}.lk:hover{text-decoration:underline}.lk:focus-visible{outline:2px solid var(--cds-focus)}
+@media(max-width:1311px){.fgrid.band{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}.grades{display:contents}}
+@media(max-width:671px){.lead{grid-template-columns:repeat(2,minmax(0,1fr))}.fpage{grid-template-columns:minmax(0,1fr)}.lcol{position:static;max-height:none}}
 .invg{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:24px 32px;align-items:start}
 @media(max-width:860px){.invg{grid-template-columns:minmax(0,1fr)}}
 .kv.wrapv span:first-child{flex:1;min-width:0}.kv.wrapv span:last-child{color:var(--text-2);white-space:nowrap;align-self:flex-start;padding-top:6px}
@@ -208,6 +221,7 @@ cds-contained-list-item cds-shape-indicator{color:var(--text)}
 // Format 3 data sets carry meta: {start, today, depts, grades, tanks, feeds, real:{copiedAt}}. Without it the page uses the sample set below.
 const META=(window.__SAVED__&&window.__SAVED__.v===3&&window.__SAVED__.meta)||null,REAL=!!(META&&META.real);
 const START=META&&META.start||'2024-01-01',TODAY=META&&META.today||'2026-11-28';
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const dn=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
 const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
@@ -314,7 +328,7 @@ if(!restore())(function generate(){
   TANKS.forEach(t=>{const sold=tsold(x,t.id);let del=0;
    if(lvl[t.id]-sold<.22*t.cap){del=Math.round((.88*t.cap-(lvl[t.id]-sold))/100)*100;const c=r3(x.price[t.id]-FUEL_MARGIN);DELIV.push({date:d,tank:t.id,gal:del,cost:c,inv:INV.length});lines.push([`${t.id} · ${nf(del)} gal @ $${c.toFixed(3)}`,r2(del*c)]);amt+=r2(del*c)}
    const rd=Math.round(lvl[t.id]+del-sold+rnd(-10,5));x.read[t.id]=d===TODAY?null:rd;x.water[t.id]=0;lvl[t.id]=rd});
-  if(lines.length)addInv('sunoco',d,amt,lines,'BOL '+(70000+i*3));
+  if(lines.length)fuelize(addInv('sunoco',d,amt,lines,String(61000000+i*1277)));
   VEND.forEach(v=>{if(!v.amt)return;const hit=v.dom?+d.slice(8,10)===v.dom:v.dows.includes(w)&&(!v.every||Math.floor(i/7)%v.every===0);
    if(hit){const a=r2(v.amt*f*rnd(.85,1.15));let left=a;addInv(v.id,d,a,v.split.map((s,j)=>{const p=j===v.split.length-1?r2(left):r2(a*s[1]);left-=p;return[s[0],p]}))}});
   DAYS[d]=x;
@@ -369,7 +383,7 @@ function errors(){const D=d=>DAYS[d],clean=d=>{D(d).counted=T(d).expected};let d
  STORY['tank:'+d+':Diesel']={story:'The Oct 21 Diesel reading was typed 900 gallons low: two digits were swapped when it was copied from the gauge print.',how:'Open Fuel, Tank readings for Oct 21 and enter the reading again, 900 gallons higher. Oct 22 clears by itself, because each day opens with the reading from the day before.'};
  STORY['tank:2026-10-22:Diesel']={story:'This follows from the Oct 21 Diesel reading, which was typed 900 gallons low. Each day opens with the reading from the day before.',how:'Fix the Oct 21 reading. This day clears by itself.'};
  const dl=DELIV.filter(v=>v.tank==='Regular'&&v.date<TODAY&&v.date>='2026-11-18'&&INV[v.inv].lines.length===1).pop();
- if(dl){const o=INV[dl.inv],net=dl.gal,no=o.no,tot=r2(net*dl.cost);dl.gal=net+88;o.amt=r2(dl.gal*dl.cost);o.lines=[[`Regular · ${nf(dl.gal)} gal, from the driver’s ticket`,o.amt]];o.pending=true;o.paid=null;o.no='—';
+ if(dl){const o=INV[dl.inv],net=dl.gal,no=o.no,tot=r2(net*dl.cost);dl.gal=net+88;o.amt=r2(dl.gal*dl.cost);o.lines=[[`Regular · ${nf(dl.gal)} gal, from the driver’s ticket`,o.amt]];o.pending=true;o.paid=null;o.no='—';fuelize(o,1);
   STORY['deliv:'+o.id]=STORY['tank:'+dl.date+':Regular']={story:`The ${fd(dl.date)} Regular load was entered from the driver’s ticket as ${nf(dl.gal)} gallons. Sunoco’s invoice ${no} has now arrived for ${nf(net)} net gallons, ${$m(tot)}. The 88 gallon gap is why the tank looked short that day.`,how:`Open the delivery under Fuel, Deliveries and choose Enter invoice. Type ${no}, ${nf(net)} gallons and ${$m(tot)}. The tank line clears with it.`}}
  const pi=INV.find(o=>o.vendor==='pepsi'&&o.date==='2026-11-16');
  if(pi&&pi.paid){clean('2026-11-16');clean('2026-11-17');pi.paid.date='2026-11-17';
@@ -380,6 +394,27 @@ function errors(){const D=d=>DAYS[d],clean=d=>{D(d).counted=T(d).expected};let d
 
 /* ============ everything below is worked out from the data, never stored ============ */
 var IX,MEMO={};
+// What Reports keeps for a Sunoco load: the BOL and time, the invoice's own number and date, a rack price and product amount for each grade, and the tax, fee and freight lines.
+function FEES(t){return t==='Diesel'?[['Federal Diesel Tax','F',.243],['Federal Diesel LUST Tax','F',.001],['Fed Haz Substance Superfund Recovery Fee','F',.00428],['TX Special Fuel Tax','T',.2],['TX Petroleum Products Delivery Fee','T',.00125]]
+ :[['Federal Gasoline Tax','F',.183],['Federal Gasoline LUST Tax','F',.001],['Fed Haz Substance Superfund Recovery Fee - E10','F',.00386],['TX Gas Tax','T',.2],['TX Petroleum Products Delivery Fee','T',.00068]]}
+// Fills in a sample load's invoice lines so they add up to the amount already on the books. With ticket set, only what the driver's ticket carries is kept.
+function fuelize(o,ticket){const dl=DELIV.filter(x=>x.inv===o.id);if(!dl.length)return o;const h=n=>((((o.id+1)*2654435761)>>>0)+n*40503)%1000/1000,f=o.fuel||{};
+ if(!f.bol)f.bol=String(4300000+(o.id*113)%90000);if(f.time==null)f.time=pad(5+Math.floor(h(2)*9))+':'+pad(Math.floor(h(3)*60));
+ if(ticket){dl.forEach(x=>{delete x.rack;delete x.prod});o.fuel={bol:f.bol,time:f.time};return o}
+ const net=dl.reduce((a,x)=>a+x.gal,0),base=r2(o.src??o.amt);f.gross=Math.round(net*(1.008+h(4)*.008));if(!f.invDate)f.invDate=add(o.date,1)<=TODAY?add(o.date,1):o.date;f.origin=f.origin||'PASADENA,TX(RACK)-KMI';f.carrier=f.carrier||'SUNOCO RETAIL LLC';
+ f.fees=[];dl.forEach(x=>FEES(x.tank).forEach(([d,a,r])=>f.fees.push([d,a,x.tank,x.gal,r2(x.gal*r)])));
+ f.fees.push(['Sales - Freight','R',null,f.gross,r2(f.gross*.0858)],['Sales - Freight Fuel Surcharge','R',null,f.gross,r2(f.gross*.03174)]);
+ const fr=f.fees.filter(l=>l[1]==='R').reduce((a,l)=>a+l[4],0),want=dl.map(x=>x.gal*x.cost),ws=want.reduce((a,v)=>a+v,0)||1;let left=r2(base-f.fees.reduce((a,l)=>a+l[4],0));
+ dl.forEach((x,i)=>{const own=f.fees.filter(l=>l[2]===x.tank).reduce((a,l)=>a+l[4],0),pr=i===dl.length-1?left:r2(base*want[i]/ws-own-fr*x.gal/net);x.prod=pr;x.rack=x.gal?pr/x.gal:0;left=r2(left-pr)});
+ o.fuel=f;return o}
+// One load worked out: each grade's product, its own taxes and fees, its share of freight by gallons, and what a gallon cost landed.
+function fuelDoc(o){const dl=DELIV.filter(x=>x.inv===o.id),f=o.fuel||{},fees=f.fees||[],net=dl.reduce((a,x)=>a+x.gal,0),sum=(a,t)=>fees.filter(l=>l[1]===a&&(t==null||l[2]===t)).reduce((n,l)=>n+l[4],0),fr=sum('R');
+ const g=dl.map(x=>{const prod=x.prod??r2(x.gal*x.cost),fed=sum('F',x.tank),tx=sum('T',x.tank),sh=net?fr*x.gal/net:0,landed=prod+fed+tx+sh;return{tank:x.tank,gal:x.gal,rack:x.rack??null,prod,fed,tx,fr:sh,landed,per:x.gal?landed/x.gal:0}});
+ const tot={gal:net,prod:r2(g.reduce((a,x)=>a+x.prod,0)),fed:r2(sum('F')),tx:r2(sum('T')),fr:r2(fr)};tot.lines=r2(tot.prod+tot.fed+tot.tx+tot.fr);
+ return{f,fees,lined:!!f.fees,g,tot,adj:r2(o.amt-tot.lines)}}
+// A load's place in its month, oldest first.
+function loadNo(o){const m=o.date.slice(0,7),ids=[...new Set(DELIV.filter(x=>x.date.slice(0,7)===m).map(x=>x.inv))].sort((a,b)=>INV[a].date<INV[b].date?-1:INV[a].date>INV[b].date?1:a-b);return[ids.indexOf(o.id)+1,ids.length]}
+const up2=v=>(Math.ceil(v*100-1e-7)/100).toFixed(2),time12=t=>{const m=/^(\d\d?):(\d\d)$/.exec(t||'');return m?clock(+m[1]*60+ +m[2]):''};
 function reindex(){IX={house:{},pay:{},out:{},deliv:{}};const bump=(o,k,v)=>o[k]=(o[k]||0)+v,cash=m=>m==='Cash'||m==='Check',dead=new Set();
  POST.forEach(p=>{if(p.kind==='Reversal'){dead.add(p.id);dead.add(p.of)}});
  POST.forEach(p=>{if(dead.has(p.id))return;if(p.kind==='Charge')bump(IX.house,p.date,p.amt);else if(p.kind==='Payment'&&cash(p.method))bump(IX.pay,p.date,-p.amt)});
@@ -424,7 +459,7 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
   if(p.flag==='returned'&&!POST.some(q=>q.of===p.id))put('flag:post:'+p.id,p.date,'Receivables',`Check returned by the bank, ${a.name}`,$m(-p.amt),to,{acct:a.id,how:'Open the payment and choose Check returned.'})});
  return MEMO.iss=l.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 // Carbon keeps an inline notification to a line or two, so it carries a short instruction. The full story is in Review.
-const tipOf=i=>{const k=i.key;return k.startsWith('os')?'Check the count, then look for an entry that is missing or on the wrong day. Review has the details.':k.startsWith('lot')?'Correct the register figure below. Review has the details.':k.startsWith('chg')?'Check the figures, then choose Verify again.':k.startsWith('dup')?'Open the second payment and choose Reverse.':i.what.startsWith('Charge')?'Open the charge and choose Move.':'Open the payment and choose Check returned.'};
+const tipOf=i=>{const k=i.key;return k.startsWith('os')?'Check the count, then look for an entry that is missing or on the wrong day. Review has the details.':k.startsWith('lot')?'Correct the register figure below. Review has the details.':k.startsWith('chg')?'Check the figures, then choose Verify again.':k.startsWith('dup')?'Open the second payment and choose Reverse.':k.startsWith('deliv')?'When the invoice arrives, choose Enter invoice.':k.startsWith('flag:inv')?'Check it against the delivery slip, then choose Correct amount.':i.what.startsWith('Charge')?'Open the charge and choose Move.':'Open the payment and choose Check returned.'};
 const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-button title="${esc(i.what)} · ${esc(i.amt)}" subtitle="${esc(tipOf(i))}"`;
  return i.btn?`<cds-actionable-notification ${a} inline><cds-actionable-notification-button slot="action" ${on(i.go)}>Show</cds-actionable-notification-button></cds-actionable-notification>`:`<cds-inline-notification ${a}></cds-inline-notification>`};
 const dstat=d=>{const x=DAYS[d];return x.missing?'No report':x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
@@ -459,7 +494,7 @@ function drawCharts(){LIVE.forEach(c=>{try{c.destroy()}catch(e){}});LIVE=[];cons
 const tick=k=>k.length===10?String(+k.slice(8)):k.length===7?MON[+k.slice(5,7)-1]:k;
 
 /* ============ screen state ============ */
-const wide=matchMedia('(min-width:1056px)');
+const wide=matchMedia('(min-width:1312px)');
 const S={cur:'today',tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,D:TODAY,P:{mode:'Month',key:TODAY.slice(0,7),a:add(TODAY,-29),b:TODAY},subj:'Sales by department',role:'owner',page:0,ps:50,vk:'',sk:''};
 const ro=()=>S.role==='viewer';
 let ACTS=[];
@@ -583,13 +618,15 @@ function invAmtForm(o){openForm({title:`Correct amount · ${o.no}`,note:`${vend(
  fields:[F('v','Correct amount','number',o.amt.toFixed(2)),F('why','Reason','text',o.why||'')],
  save(v){const nv=r2(v.v);if(Math.abs(nv-o.amt)<.005)return'!That is the amount already there.';const was=o.amt;if(o.src==null)o.src=o.amt;o.lines.push([nv<was?'Credit: '+v.why:'Added: '+v.why,r2(nv-was)]);o.amt=nv;o.why=v.why;delete o.flag;
   return`Corrected ${vend(o.vendor).name} invoice ${o.no} from ${$m(was)} to ${$m(nv)}. Reason: ${v.why}`}})}
-function enterInvForm(o){const dl=DELIV.find(x=>x.inv===o.id),tc=dl.cost,ta=o.amt;openForm({title:'Enter invoice',label:`Sunoco · ${dl.tank} load · ${fd(dl.date)}`,sheet:1,note:`The load was entered from the driver’s ticket as ${nf(dl.gal)} gallons. Type what Sunoco’s invoice says; the tank and what is owed to vendors follow.`,
- live(v){const g=v.gal||0,a=v.amt||0,c=g>0?a/g:0,dg=g-dl.gal;
-  return`<h3>Driver’s ticket</h3><dl class="pairs"><dt>Gallons</dt><dd>${nf(dl.gal)}</dd><dt>Cost per gallon</dt><dd>$${tc.toFixed(3)}</dd><dt>Amount</dt><dd>${$m(ta)}</dd></dl>
-   <h3>Invoice</h3><dl class="pairs"><dt>Net gallons</dt><dd>${nf(g)}</dd><dt>Cost per gallon</dt><dd>${g>0?'$'+c.toFixed(3):'—'}</dd><dt>Amount</dt><dd>${$m(a)}</dd><dt class="tot">Gallons against the ticket</dt><dd class="tot">${dg?(dg>0?'+':'−')+nf(Math.abs(dg)):'0'}</dd><dt class="tot">Amount against the ticket</dt><dd class="tot">${sg(r2(a-ta))}</dd></dl>`},
- fields:[F('no','Invoice number','text',''),F('gal','Net gallons','number',dl.gal),F('amt','Invoice total','number',o.amt.toFixed(2))],
- save(v){if(v.gal<=0||v.amt<=0)return'!Enter the gallons and the total from the invoice.';const was=dl.gal;dl.gal=v.gal;dl.cost=r3(v.amt/v.gal);o.no=v.no;o.amt=r2(v.amt);o.lines=[[`${dl.tank} · ${nf(v.gal)} gal @ $${dl.cost.toFixed(3)}`,o.amt]];delete o.pending;
-  return`Entered Sunoco invoice ${v.no} for the ${fd(dl.date)} load: ${nf(v.gal)} gallons, ${$m(o.amt)}. The ticket said ${nf(was)} gallons, so the tank’s figures for that day changed.`}})}
+function enterInvForm(o){const dl=DELIV.filter(x=>x.inv===o.id),was=dl.map(x=>x.gal),wg=was.reduce((a,b)=>a+b,0),ta=o.amt;
+ openForm({title:'Enter invoice',label:`Sunoco · ${fd(o.date)} · BOL ${(o.fuel||{}).bol||'—'}`,sheet:1,note:`The load was entered from the driver’s ticket as ${nf(wg)} gallons. Type what Sunoco’s invoice says; the tanks and what is owed to vendors follow.`,
+ live(v){const g=dl.reduce((a,x,i)=>a+(v['g'+i]||0),0),a=v.amt||0,dg=g-wg;
+  return`<h3>Driver’s ticket</h3><dl class="pairs">${dl.map((x,i)=>`<dt>${esc(x.tank)}</dt><dd>${nf(was[i])}</dd>`).join('')}<dt>Estimated cost</dt><dd>${$m(ta)}</dd></dl>
+   <h3>Invoice</h3><dl class="pairs"><dt>Net gallons</dt><dd>${nf(g)}</dd><dt>Cost per gallon</dt><dd>${g>0?'$'+(a/g).toFixed(3):'—'}</dd><dt>Total</dt><dd>${$m(a)}</dd><dt class="tot">Gallons against the ticket</dt><dd class="tot">${dg?(dg>0?'+':'−')+nf(Math.abs(dg)):'0'}</dd><dt class="tot">Amount against the estimate</dt><dd class="tot">${sg(r2(a-ta))}</dd></dl>`},
+ fields:[F('no','Invoice number','text',''),...dl.map((x,i)=>F('g'+i,x.tank+' net gallons','number',x.gal)),F('amt','Invoice total','number',o.amt.toFixed(2))],
+ save(v){const ng=dl.map((x,i)=>v['g'+i]||0),g=ng.reduce((a,b)=>a+b,0);if(ng.some(n=>n<=0)||v.amt<=0)return'!Enter the gallons and the total from the invoice.';
+  const w=dl.map((x,i)=>ng[i]*x.cost),ws=w.reduce((a,b)=>a+b,0)||1;dl.forEach((x,i)=>{x.gal=ng[i];x.cost=r3(v.amt*w[i]/ws/ng[i])});o.no=v.no;o.amt=r2(v.amt);delete o.src;o.lines=dl.map(x=>[`${x.tank} · ${nf(x.gal)} gal @ $${x.cost.toFixed(3)}`,r2(x.gal*x.cost)]);delete o.pending;fuelize(o);
+  return`Entered Sunoco invoice ${v.no} for the ${fd(o.date)} load: ${nf(g)} gallons, ${$m(o.amt)}. The ticket said ${nf(wg)} gallons, so the tanks’ figures for that day changed.`}})}
 function dayForm(d,kind){const x=DAYS[d];
  if(kind==='count'){const c=x.count||{},bills=[[100,'$100 bills'],[50,'$50 bills'],[20,'$20 bills'],[10,'$10 bills'],[5,'$5 bills'],[1,'$1 bills']];
   const exp=T(d).expected,whole=ro()&&!x.count;openForm({view:1,title:'Count deposit',label:fdl(d),sheet:1,note:'Enter how many of each bill, then coins and checks in dollars. The total and over / short follow as you type.',
@@ -603,11 +640,15 @@ function readForm(d){const x=DAYS[d];openForm({title:`Tank readings · ${fd(d)}`
  fields:TANKS.flatMap(t=>[F(t.id,`${t.id}, gallons`,'number',x.read[t.id]??'',{opt:1}),F('w'+t.id,`${t.id}, water inches`,'number',x.water[t.id]||0)]),
  save(v){TANKS.forEach(t=>{x.read[t.id]=v[t.id];x.water[t.id]=v['w'+t.id]});return'Readings saved. The difference, fill level and the next day’s opening changed.'}})}
 function delivForm(){const c0=t=>r3((DAYS[TODAY].price[t.id]??DAYS[TODAY].price[G0]??0)-FUEL_MARGIN);
- openForm({title:'New delivery',note:'One delivery is one truck. Enter the gallons for each tank it filled. This adds the fuel to the tanks and creates one Sunoco invoice.',
- fields:[F('date','Date','date',TODAY),F('bol','BOL number','text','',{say:'the BOL number'}),...TANKS.flatMap((t,i)=>[F('g'+i,t.id+' gallons','number','',{opt:1}),F('c'+i,t.id+' cost per gallon','number',c0(t))])],
+ openForm({title:'New delivery',note:'One delivery is one truck. Enter the gallons for each tank it filled. Leave the invoice number blank to enter the load from the driver’s ticket; the invoice can be entered when it arrives.',
+ fields:[F('date','Delivered','date',TODAY),F('time','Time, such as 6:40','text','',{opt:1}),F('bol','BOL number','text','',{say:'the BOL number'}),F('no','Invoice number','text','',{opt:1}),...TANKS.flatMap((t,i)=>[F('g'+i,t.id+' net gallons','number','',{opt:1}),F('c'+i,t.id+' cost per gallon, landed','number',c0(t))])],
  save(v){const got=TANKS.map((t,i)=>({tank:t.id,gal:v['g'+i]||0,cost:v['c'+i]})).filter(x=>x.gal>0);if(!got.length)return'!Enter the gallons for at least one tank.';
-  const amt=r2(got.reduce((s,x)=>s+r2(x.gal*x.cost),0)),o=addInv('sunoco',v.date,amt,got.map(x=>[`${x.tank} · ${nf(x.gal)} gal @ $${x.cost.toFixed(3)}`,r2(x.gal*x.cost)]),'BOL '+v.bol);got.forEach(x=>DELIV.push({date:v.date,tank:x.tank,gal:x.gal,cost:x.cost,inv:o.id}));S.inv=o.id;S.P={...S.P,mode:'Month',key:v.date.slice(0,7)};
-  const n=got.map(x=>x.tank);return`Delivery added. The ${n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]+' tanks':n[0]+' tank'}, a ${$m(amt)} Sunoco invoice and what is owed to vendors changed.`}})}
+  const tm=/^(\d\d?):(\d\d)$/.exec(v.time||'');if(v.time&&!(tm&&+tm[1]<24&&+tm[2]<60))return'!Enter the time as hours and minutes, such as 6:40 or 14:05.';
+  if(INV.some(x=>x.fuel&&x.fuel.bol===v.bol))return`!BOL ${v.bol} is already recorded.`;
+  const amt=r2(got.reduce((a,x)=>a+r2(x.gal*x.cost),0)),o=addInv('sunoco',v.date,amt,got.map(x=>[`${x.tank} · ${nf(x.gal)} gal @ $${x.cost.toFixed(3)}`,r2(x.gal*x.cost)]),v.no||'—');got.forEach(x=>DELIV.push({date:v.date,tank:x.tank,gal:x.gal,cost:x.cost,inv:o.id}));
+  o.fuel={bol:v.bol,time:tm?pad(+tm[1])+':'+tm[2]:''};if(v.no)fuelize(o);else{o.pending=true;fuelize(o,1)}S.inv=o.id;S.q='';S.P={...S.P,mode:'Month',key:v.date.slice(0,7)};
+  const n=got.map(x=>x.tank),tk=n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]+' tanks':n[0]+' tank';
+  return v.no?`Delivery added. The ${tk}, a ${$m(amt)} Sunoco invoice and what is owed to vendors changed.`:`Delivery added from the ticket. The ${tk} changed. It shows No invoice until the invoice is entered.`}})}
 function invForm(vid){openForm({title:'New invoice',note:'The due date comes from the vendor’s terms.',
  fields:[F('vendor','Vendor','select',vid||'gsc',{opts:VEND.map(v=>[v.id,v.name])}),F('no','Invoice number','text',''),F('date','Dated','date',TODAY),F('amt','Amount','number',''),F('memo','What it is for','text','',{opt:1})],
  save(v){if(v.amt<=0)return'!Enter an amount above zero.';const o=addInv(v.vendor,v.date,v.amt,[[v.memo||vend(v.vendor).cat,r2(v.amt)]],v.no);return`Invoice added, due ${fd(o.due)}. ${vend(v.vendor).name}'s balance and what is owed to vendors changed.`}})}
@@ -759,7 +800,30 @@ function invView(vid){const tab=useTab(['Open','All']),V=vid&&vend(vid);let list
  v.rows=list.map(o=>({c:[o.no,vend(o.vendor).name,fd(o.date),fd(o.due),$m(o.amt),invStatus(o)],on:()=>{S.inv=o.id;S.sel=-1}}));v.note=(v.note?v.note+' ':'')+'Click an invoice to open it.';
  return v}
 // One invoice, one page. Fuel deliveries, the invoice list and a vendor's list all open this.
-function invPage(o,bare){const V=vend(o.vendor),dl=DELIV.filter(x=>x.inv===o.id),fuel=dl.length>0,gal=dl.reduce((s,x)=>s+x.gal,0),d=o.date,x=DAYS[d];
+const invActs=o=>{const V=vend(o.vendor);return o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:o.paid?[{l:'Mark unpaid',edit:1,fn:()=>{o.paid=null;toast(`Marked ${V.name} invoice ${o.no} unpaid.`)}},{l:'Edit payment',edit:1,fn:()=>payInvForm(o)}]:[{l:'Correct amount',edit:1,fn:()=>invAmtForm(o)},{l:'Pay',pri:1,edit:1,fn:()=>payInvForm(o)}]};
+const invCrumbs=o=>{const V=vend(o.vendor),back=()=>{S.inv=null};return S.cur==='fuel'?[['Fuel',()=>{S.inv=null;S.tab=null}],['Deliveries',back]]:S.cur==='vendors'?[['Vendors',()=>{S.inv=null;S.vendor=null;S.tab=null}],[V.name,back]]:[['Invoices',back]]};
+// A fuel load: one table that takes each grade from gallons to what a gallon cost, then the facts of the delivery, the invoice and the payment.
+function fuelDetail(o){const d=fuelDoc(o),f=d.f,V=vend(o.vendor),[n,of]=loadNo(o),late=!o.paid&&!o.pending&&o.due<TODAY?dn(TODAY)-dn(o.due):0;
+ const al=issues().filter(i=>i.key==='deliv:'+o.id||i.key==='flag:inv:'+o.id),hist=o.no&&o.no!=='—'?LOG.filter(e=>e.m.includes(o.no)):[];
+ const hc=(c,j)=>`<cds-table-header-cell class="${j?'num':''}">${esc(c)}</cds-table-header-cell>`,tc=(c,j)=>`<cds-table-cell class="${j?'num':''}">${esc(c)}</cds-table-cell>`;
+ const row=(label,fn,tot,cls)=>`<cds-table-row class="${cls||''}">${tc(label,0)}${d.g.map(g=>tc(fn(g),1)).join('')}${tc(tot,1)}</cds-table-row>`;
+ const body=row('Net gallons',g=>nf(g.gal),nf(d.tot.gal))+(o.pending?'':d.lined
+   ?row('Rack price',g=>g.rack!=null?'$'+g.rack.toFixed(4):'—','')+row('Product',g=>$m(g.prod),$m(d.tot.prod))+row('Federal taxes and fees',g=>$m(g.fed),$m(d.tot.fed))+row('Texas taxes and fees',g=>$m(g.tx),$m(d.tot.tx))+row('Freight and fuel surcharge',g=>$m(g.fr),$m(d.tot.fr))
+    +(d.adj?row(o.why?'Correction: '+o.why:'Correction',()=>'',sg(d.adj)):'')+row('Total',g=>$m(g.landed),$m(o.amt),'tot')+row('Cost per gallon',g=>'$'+up2(g.per),d.tot.gal?'$'+up2(o.amt/d.tot.gal):'—','tot')
+   :row('Total',g=>$m(g.prod),$m(o.amt),'tot')+row('Cost per gallon',g=>'$'+up2(g.per),d.tot.gal?'$'+up2(o.amt/d.tot.gal):'—','tot'));
+ const table=`<div class="tw"><cds-table size="md" aria-label="Cost by grade"><cds-table-head><cds-table-header-row>${hc(o.pending?'From the driver’s ticket':'Invoice',0)}${d.g.map(g=>hc(g.tank,1)).join('')}${hc('Total',1)}</cds-table-header-row></cds-table-head><cds-table-body>${body}</cds-table-body></cds-table></div>`
+  +(o.pending?'<p class="hint">Rack prices, taxes, freight and the cost per gallon show here once the invoice is entered.</p>':d.lined?'<p class="hint">Freight is shared between the grades by net gallons. Cost per gallon is rounded up to the next cent.</p>':'')
+;
+ const lines=(d.lined&&!o.pending?`<div class="facts"><h3>Taxes, fees and freight as printed</h3></div><div class="tw"><cds-table size="sm" class="wrap" aria-label="Taxes, fees and freight as printed"><cds-table-head><cds-table-header-row>${['Line','Grade','Gallons','Amount'].map((h,j)=>hc(h,j>1)).join('')}</cds-table-header-row></cds-table-head><cds-table-body>${d.fees.map(l=>`<cds-table-row>${[l[0],l[2]||'Whole load',nf(l[3]),$m(l[4])].map((c,j)=>tc(c,j>1)).join('')}</cds-table-row>`).join('')}</cds-table-body></cds-table></div>`:'');
+ const fact=(k,v,fn)=>v==null||v===''?'':`<div><dt>${esc(k)}</dt><dd>${fn?`<button type="button" class="lk" ${on(fn)}>${esc(v)}</button>`:esc(v)}</dd></div>`,grp=(t,h)=>`<div class="facts"><h3>${t}</h3><dl>${h}</dl></div>`,tm=time12(f.time);
+ const lead=`<dl class="lead">${fact('Delivered',tm||fd(o.date))}${o.pending?fact('Draft','Waiting for the invoice'):o.paid?fact('Paid',fdl(o.paid.date)):fact('Draft expected',fdl(o.due)+(late?`, ${late} day${late===1?'':'s'} late`:''))}${fact('BOL',f.bol||'—')}${fact('Invoice',o.pending?'Not entered yet':o.no)}</dl>`,main=al.map(alertHtml).join('')+lead+table;
+ const rail=grp('Delivery',fact('Gross gallons',f.gross?nf(f.gross):'')+fact('Origin',f.origin)+fact('Carrier',f.carrier)+fact('Tank readings',fd(o.date),()=>{go('fuel');S.D=o.date}))
+  +(o.pending?'':grp('Invoice',fact('Invoiced',f.invDate?fdl(f.invDate):'')+fact('Terms',V.terms?V.terms+' days':'On delivery')+fact('Supplier',V.name,()=>{go('vendors');S.vendor=V.id})+(o.src!=null?fact('First billed',$m(o.src)):'')))
+  +(o.pending?'':grp('Payment',o.paid?fact('Paid by',o.paid.method+(o.paid.ref?' · '+o.paid.ref:''))+(o.paid.method==='Register cash'?fact('Daily report',fd(o.paid.date),()=>openDay(o.paid.date)):''):fact('Still owed',$m(o.amt))))
+  +(hist.length?grp('Changes',hist.map(e=>fact(new Date(e.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),e.m)).join('')):'');
+ return{over:`Load ${n} of ${of}, ${MONTHS[+o.date.slice(5,7)-1]}${o.date.slice(0,4)===TODAY.slice(0,4)?'':' '+o.date.slice(0,4)}`,title:fdl(o.date),pill:invStatus(o),acts:invActs(o),main,lines,rail}}
+function invPage(o,bare){if(DELIV.some(x=>x.inv===o.id)){const D=fuelDetail(o);return{title:o.pending?`Sunoco delivery · ${fd(o.date)}`:`Sunoco · ${o.no}`,sub:D.over,crumbs:invCrumbs(o),pillTitle:D.pill,acts:D.acts,html:`<div class="fpage"><div class="fmain">${D.main}</div><div class="flines">${D.lines}</div><aside class="frail">${D.rail}</aside></div>`}}
+ const V=vend(o.vendor),dl=DELIV.filter(x=>x.inv===o.id),fuel=dl.length>0,gal=dl.reduce((s,x)=>s+x.gal,0),d=o.date,x=DAYS[d];
  const al=issues().filter(i=>i.key==='deliv:'+o.id||i.key==='flag:inv:'+o.id),hist=o.no&&o.no!=='—'?LOG.filter(e=>e.m.includes(o.no)):[];
  const heads=fuel?['Tank','Gallons','Cost per gallon','Amount']:['Item','Amount'];
  const rows=fuel?dl.map((t,i)=>[t.tank,nf(t.gal),'$'+t.cost.toFixed(3),$m(o.lines[i]?o.lines[i][1]:t.gal*t.cost)]).concat(o.lines.slice(dl.length).map(l=>[l[0],'','',$m(l[1])])):o.lines.map(l=>[l[0],$m(l[1])]);
@@ -775,9 +839,7 @@ function invPage(o,bare){const V=vend(o.vendor),dl=DELIV.filter(x=>x.inv===o.id)
    <div class="box"><h3>Payment</h3>${o.paid?kv('Paid on',fdl(o.paid.date),o.paid.method==='Register cash'?()=>openDay(o.paid.date):null)+kv('Paid by',o.paid.method)+(o.paid.ref?kv('Check or reference',o.paid.ref):''):`<div class="kv"><span>${o.pending?'Waiting for the invoice.':'Not paid yet.'}</span><span></span></div>`}</div>
    ${fuel&&x?`<div class="box"><h3>Tanks that day</h3>${dl.map(t=>{const r=x.read[t.tank];return kv(t.tank,r==null?'No reading':`${nf(r)} gal, ${(r-book(d,t.tank)>=0?'+':'−')+nf(Math.abs(r-book(d,t.tank)))} against the book`)}).join('')}${kv('Tank readings',fd(d),()=>{go('fuel');S.D=d})}</div>`:''}
   </div></div>`;
- const back=()=>{S.inv=null},crumbs=S.cur==='fuel'?[['Fuel',()=>{S.inv=null;S.tab=null}],['Deliveries',back]]:S.cur==='vendors'?[['Vendors',()=>{S.inv=null;S.vendor=null;S.tab=null}],[V.name,back]]:[['Invoices',back]];
- return{title:o.pending?`${V.name} delivery · ${fd(o.date)}`:`${V.name} · ${o.no}`,crumbs,pillTitle:invStatus(o),html,
-  acts:o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:o.paid?[{l:'Mark unpaid',edit:1,fn:()=>{o.paid=null;toast(`Marked ${V.name} invoice ${o.no} unpaid.`)}},{l:'Edit payment',edit:1,fn:()=>payInvForm(o)}]:[{l:'Correct amount',edit:1,fn:()=>invAmtForm(o)},{l:'Pay',pri:1,edit:1,fn:()=>payInvForm(o)}]}}
+ return{title:`${V.name} · ${o.no}`,crumbs:invCrumbs(o),pillTitle:invStatus(o),html,acts:invActs(o)}}
 function customView(){useModes(['Month','Year','All','Range']);const days=DATES.filter(inP),[a,b]=pRange();let cols,rows=[],ch='';
  const subjects=['Sales by department','Sales by item','Stock on hand','Fuel by grade','Lottery','Over / short','Receivables by account','Purchases by vendor','Paid out from the register'];
  if(S.subj==='Sales by department'){const sum={};let tot=0,mt=0;days.forEach(d=>DEPTS.forEach(([n])=>{sum[n]=(sum[n]||0)+DAYS[d].depts[n]}));DEPTS.forEach(([n])=>{tot+=sum[n]||0;mt+=(sum[n]||0)*deptMargin(n)});
@@ -828,17 +890,22 @@ const VIEWS={
    v.rows=g.map(x=>{const s={};GRADES.forEach(gr=>s[gr]=x.days.reduce((a,d)=>a+DAYS[d].gal[gr],0));const a=agg(x.days);return{c:[x.label,...GRADES.map(gr=>nf(s[gr])),nf(a.gal),$m(a.fuel)],on:()=>{if(x.k.length===10)openDay(x.k);else drill(x.k)}}});
    v.stats=[[nf(all.gal)+' gal','Sold'],[$m(all.fuel),'Fuel sales'],[all.gal?'$'+(all.fuel/all.gal).toFixed(3):'—','Average per gallon']]}
   else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];
-   // One row is one delivery: one truck and one invoice. The tanks it filled are the detail under the row.
-   const by=new Map();DELIV.forEach(x=>{if(!inP(x.date))return;if(!by.has(x.inv))by.set(x.inv,[]);by.get(x.inv).push(x)});const l=[...by.entries()].reverse(),gal=t=>t.reduce((s,x)=>s+x.gal,0);
-   v.stats=[[String(l.length),'Deliveries'],[nf(l.reduce((s,x)=>s+gal(x[1]),0))+' gal','Delivered'],[$m(l.reduce((s,x)=>s+INV[x[0]].amt,0)),'Cost']];
+   // The month across the top, then the loads beside the chosen load, all on the same three columns so the edges line up down the page.
+   const ids=a=>[...new Set(a.map(x=>x.inv))].sort((a,b)=>INV[a].date<INV[b].date?1:INV[a].date>INV[b].date?-1:b-a),P=ids(DELIV.filter(x=>inP(x.date))),q=S.q.trim().toLowerCase();
+   const hit=id=>{const o=INV[id],f=o.fuel||{};return[o.no,f.bol,o.date,fd(o.date),fdl(o.date),MONTHS[+o.date.slice(5,7)-1]+' '+(+o.date.slice(8,10))].join(' ').toLowerCase().includes(q)},l=q?ids(DELIV).filter(hit):P;
+   const docs=P.map(id=>[INV[id],fuelDoc(INV[id])]),billed=docs.filter(x=>!x[0].pending),open=billed.filter(x=>!x[0].paid),paid=billed.filter(x=>x[0].paid),sumA=a=>a.reduce((n,x)=>n+x[0].amt,0);
+   const late=open.reduce((n,x)=>Math.max(n,dn(TODAY)-dn(x[0].due)),0),next=open.map(x=>x[0].due).sort()[0],lastPaid=paid.map(x=>x[0].paid.date).sort().pop(),wait=docs.length-billed.length;
+   const mini=r=>`<dl class="mini">${r.filter(Boolean).map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`,tile=(lab,val,cap,rows)=>`<cds-tile class="stat"><span>${lab}</span><b>${val}</b><small>${cap}</small>${mini(rows)}</cds-tile>`,whole=n=>'$'+nf(Math.round(n));
+   const band=`<div class="fgrid band">${tile('Cost',billed.length?$m(sumA(billed)):'—',S.P.mode==='All'?'All years':pLabel(),[['Gallons',nf(docs.reduce((n,x)=>n+x[1].tot.gal,0))],['Loads',String(docs.length)],wait&&['Waiting for an invoice',String(wait)]])}
+    <div class="grades">${TANKS.map(t=>{let g=0,c=0,all=0;docs.forEach(([o,d])=>d.g.forEach(x=>{if(x.tank!==t.id)return;all+=x.gal;if(!o.pending){g+=x.gal;c+=x.landed}}));return tile(t.id,g?'$'+up2(c/g):'—','per gallon',[['Gallons',nf(all)],['Cost',g?whole(c):'—']])}).join('')}</div>
+    ${open.length?tile('Due',$m(sumA(open)),open.length===1?'1 load':open.length+' loads',[late>0?['Draft late',late+(late===1?' day':' days')]:['Next draft',fdl(next)],['Paid',$m(sumA(paid))]]):tile('Due',billed.length?$m(0):'—',billed.length?'All paid':'No invoices',billed.length?[['Paid',$m(sumA(paid))],['Last draft',lastPaid?fdl(lastPaid):'—']]:[])}</div>`;
    v.acts=[{l:'New delivery',pri:1,edit:1,fn:delivForm}];
-   // Split view: the list keeps a fixed width and the chosen invoice takes the rest. A narrow window shows the list alone and opens the invoice as a page.
-   const two=wide.matches,sel=two?(by.has(S.inv)?S.inv:l.length?l[0][0]:null):null,D=sel!=null?invPage(INV[sel],1):null;
-   const list=l.map(([id,t])=>{const o=INV[id];return`<button type="button" class="mi" ${id===sel?'aria-current="true"':''} ${on(()=>{S.inv=id;S.sel=-1})}><span><b>${fd(o.date)}${S.P.mode==='All'?', '+o.date.slice(0,4):''}</b><b>${$m(o.amt)}</b></span><span><i>${esc(o.pending?'No invoice yet':o.no)} · ${nf(gal(t))} gal</i>${pill(invStatus(o))}</span></button>`}).join('');
-   v.html=`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`+(l.length
-    ?`<div class="split${two?'':' one'}"><nav class="mlist" aria-label="Deliveries">${list}</nav>${D?`<section class="det" aria-label="${esc(D.title)}"><div class="dhead"><h2>${esc(D.title)}</h2>${pill(D.pillTitle)}<span class="sp"></span>${D.acts.map(a=>`<cds-button kind="${a.pri?'primary':'ghost'}" size="md" ${a.edit&&ro()?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`).join('')}</div>${D.html}</section>`:''}</div>`
-    :`<div class="es"><h3>No deliveries in this period</h3><p>Choose another month or year, or enter a load.</p></div>`)
-    +`<p class="hint">${two?'Choose a delivery to see its invoice.':'Choose a delivery to open its invoice.'} A load entered from the driver’s ticket shows No invoice until the invoice is entered.</p>`}
+   const two=wide.matches,sel=two?(l.includes(S.inv)?S.inv:l.length?l[0]:null):null,D=sel!=null?fuelDetail(INV[sel]):null;
+   const list=l.map(id=>{const o=INV[id],f=o.fuel||{};return`<button type="button" class="mi" ${id===sel?'aria-current="true"':''} ${on(()=>{S.inv=id;S.sel=-1})}><span><b>${fd(o.date)}${S.P.mode==='All'||q?', '+o.date.slice(0,4):''}</b><b>${o.pending?'':$m(o.amt)}</b></span><span><i>Load ${loadNo(o)[0]}${f.bol?' · BOL '+esc(f.bol):''}</i>${pill(invStatus(o))}</span></button>`}).join('')
+    ||`<div class="es"><h3>${q?'No matches':'No deliveries'}</h3><p>${q?'Search by BOL, invoice number or date.':'Choose another month or year, or enter a load.'}</p></div>`;
+   const det=D?`<div class="dhead"><div><p class="over">${esc(D.over)}</p><h2>${esc(D.title)}</h2></div>${pill(D.pill)}<span class="sp"></span>${D.acts.map(a=>`<cds-button kind="${a.pri?'primary':'ghost'}" size="md" ${a.edit&&ro()?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`).join('')}</div><div class="fmain">${D.main}</div><div class="flines">${D.lines}</div><aside class="frail">${D.rail}</aside>`:two?'<div class="es"><h3>Choose a delivery</h3><p>Its invoice shows here.</p></div>':'';
+   v.parts={mlist:list,det};
+   v.html=band+`<div class="fgrid${two?'':' one'}"><div class="lcol"><cds-search id="search" size="lg" placeholder="BOL, invoice or date" label-text="Search deliveries" value="${esc(S.q)}"></cds-search><nav class="mlist" id="mlist" aria-label="Deliveries">${list}</nav></div>${two?`<section class="det" id="det">${det}</section>`:''}</div>`}
   return v},
  lottery(){useModes(['Month','Year','All']);const g=groups(),all=agg(g.flatMap(x=>x.days));
   return{title:'Lottery',modes:['Month','Year','All'],stats:[[$m(all.lot),'Sales'],[$m(all.payout),'Paid out'],[$m(all.lot-all.payout),'Net']],
@@ -975,7 +1042,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!t.closest)return;
 document.addEventListener('cds-table-header-cell-sort',e=>{const h=e.target;if(!h.closest||!h.closest('#body')||h.dataset.i==null)return;e.stopPropagation();
  const i=+h.dataset.i,dir=(e.detail&&e.detail.sortDirection)||'none';S.sort=dir==='none'?null:{scope:sortScope(),i,dir};S.sel=-1;
  h.parentNode.querySelectorAll('cds-table-header-cell').forEach(c=>{if(c!==h)c.setAttribute('sort-direction','none')});MEMO={};drawRows(VIEWS[S.cur]())},true);
-document.addEventListener('cds-search-input',e=>{if(e.target.id==='search'){S.q=(e.detail&&e.detail.value)||'';S.sel=-1;MEMO={};drawRows(VIEWS[S.cur]())}});
+document.addEventListener('cds-search-input',e=>{if(e.target.id==='search'){S.q=(e.detail&&e.detail.value)||'';S.sel=-1;MEMO={};const v=VIEWS[S.cur]();if(v.parts)for(const k in v.parts){const el=$(k);if(el)el.innerHTML=v.parts[k]}else drawRows(v)}});
 document.addEventListener('cds-pagination-changed-current',e=>{S.page=e.detail.page-1;render()});
 document.addEventListener('cds-page-sizes-select-changed',e=>{S.ps=+e.detail.pageSize||50;render()});
 document.addEventListener('cds-select-selected',e=>{if(e.target.id==='subj'){S.subj=e.detail.value;render()}});
@@ -1004,5 +1071,6 @@ function themeNow(){return document.documentElement.dataset.ds?0:1}
 function setTheme(i){const r=document.documentElement;if(i===1)delete r.dataset.ds;else r.dataset.ds='1';try{localStorage.setItem('ds-theme',THEMES[i][0])}catch(e){}}
 {let th='ds';try{th=localStorage.getItem('ds-theme')||'ds'}catch(e){}setTheme(Math.max(0,THEMES.findIndex(x=>x[0]===th)))}
 $('sideLogo').innerHTML=$('logoT').innerHTML;
+if(!REAL)INV.forEach(o=>{if(!o.fuel&&DELIV.some(x=>x.inv===o.id)){if(/^BOL /.test(o.no))o.no=String(61000000+o.id*1277);fuelize(o,o.pending)}});
 go(location.hash.slice(1)||'today');render();
 </script>

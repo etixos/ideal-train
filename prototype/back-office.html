@@ -31,27 +31,28 @@
   --cds-border-strong-01:#837D6A; --cds-border-strong-02:#837D6A; --cds-border-strong-03:#837D6A; --cds-border-tile-01:#C9C6BC; --cds-border-inverse:#2E241A; --cds-border-disabled:#C9C6BC;
   --cds-text-primary:#2E241A; --cds-text-secondary:#4F4840; --cds-text-helper:#62625F; --cds-text-placeholder:#8A877F; --cds-text-on-color:#F4F1EA; --cds-text-inverse:#F4F1EA; --cds-text-disabled:rgba(46,36,26,.3);
   --cds-icon-primary:#2E241A; --cds-icon-secondary:#4F4840; --cds-icon-on-color:#F4F1EA; --cds-icon-inverse:#F4F1EA; --cds-icon-disabled:rgba(46,36,26,.3);
-  /* Action blue: Reports' hue (211) with more colour, at about Carbon's step 60, so hover and pressed go darker. */
-  --cds-interactive:#2862A2; --cds-border-interactive:#2862A2; --cds-focus:#2862A2; --cds-focus-inset:#F7F5ED; --cds-background-brand:#2862A2;
-  --cds-link-primary:#2862A2; --cds-link-primary-hover:#21528A; --cds-link-secondary:#21528A; --cds-link-visited:#5D5264; --cds-icon-interactive:#2862A2;
-  --cds-button-primary:#2862A2; --cds-button-primary-hover:#21528A; --cds-button-primary-active:#173B63;
+  /* Action colour: heritage blue. It is as dark as Carbon's step 70 to 80, so by Carbon's rule hover and pressed go lighter. */
+  --cds-interactive:#3A5068; --cds-border-interactive:#3A5068; --cds-focus:#3A5068; --cds-focus-inset:#F7F5ED; --cds-background-brand:#3A5068;
+  --cds-link-primary:#3A5068; --cds-link-primary-hover:#476181; --cds-link-secondary:#476181; --cds-link-visited:#5D5264; --cds-icon-interactive:#3A5068;
+  --cds-button-primary:#3A5068; --cds-button-primary-hover:#476181; --cds-button-primary-active:#5A7699;
   --cds-button-secondary:#4F4840; --cds-button-secondary-hover:#3E3832; --cds-button-secondary-active:#2E241A;
-  --cds-button-tertiary:#2862A2; --cds-button-tertiary-hover:#21528A; --cds-button-tertiary-active:#173B63; --cds-button-disabled:#C9C6BC;
+  --cds-button-tertiary:#3A5068; --cds-button-tertiary-hover:#476181; --cds-button-tertiary-active:#5A7699; --cds-button-disabled:#C9C6BC;
+  /* Status colours, at the same weight as heritage blue. Carbon's own green, orange and yellow fall below 3 to 1 on this page colour.
+     Each is at least 3 to 1 as a shape and 4.5 to 1 as text, on the page and on a card. Meaning is always carried by a shape and a label as well. */
+  --cds-support-error:#8B312C; --cds-support-success:#325B3B; --cds-support-warning:#9A7438; --cds-support-info:#3A5068; --cds-text-error:#8B312C;
+  --cds-support-error-inverse:#E9A39A; --cds-support-success-inverse:#9ECBA6; --cds-support-warning-inverse:#D6AF66; --cds-support-info-inverse:#A0B7C9;
+  --cds-status-red:#8B312C; --cds-status-orange:#9A7438; --cds-status-orange-outline:#7C5D2D; --cds-status-yellow:#B18A55; --cds-status-yellow-outline:#7C5D2D;
+  --cds-status-green:#325B3B; --cds-status-blue:#3A5068; --cds-status-purple:#5D5264; --cds-status-gray:#62625F;
+  --cds-notification-background-error:#EEE5DE; --cds-notification-background-success:#E7E9DF; --cds-notification-background-warning:#EEE8DB; --cds-notification-background-info:#E8E8E2;
+  --cds-grid-bg:transparent;
   --cds-highlight:#D9E0E8; --cds-skeleton-background:#EEECE3; --cds-skeleton-element:#C9C6BC; --cds-toggle-off:#837D6A;
   --header-text:#C4BFB2; --header-hover:#3A3935; --on-color:#F4F1EA;
-}
-/* Reports' original blue, for comparison. It is as dark as Carbon's step 70 to 80, so by Carbon's rule hover and pressed go lighter. */
-:root[data-ds="1"][data-blue="a"]{
-  --cds-interactive:#3A5068; --cds-border-interactive:#3A5068; --cds-focus:#3A5068; --cds-background-brand:#3A5068;
-  --cds-link-primary:#3A5068; --cds-link-primary-hover:#476181; --cds-link-secondary:#476181; --cds-icon-interactive:#3A5068;
-  --cds-button-primary:#3A5068; --cds-button-primary-hover:#476181; --cds-button-primary-active:#5A7699;
-  --cds-button-tertiary:#3A5068; --cds-button-tertiary-hover:#476181; --cds-button-tertiary-active:#5A7699;
 }
 /* The header keeps Carbon's high-contrast treatment, in Reports' night paper and ink. */
 :root[data-ds="1"] cds-header{
   --cds-background:#1F1E1C; --cds-background-hover:rgba(232,226,216,.12); --cds-background-active:rgba(232,226,216,.3); --cds-background-selected:rgba(232,226,216,.2);
   --cds-layer-01:#3A3935; --cds-layer-hover-01:#4A4843; --cds-layer-accent-01:#4A4843; --cds-border-subtle-00:#3A3935; --cds-border-subtle-01:#4E4D47; --cds-border-subtle:#3A3935;
-  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9;
+  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9; --cds-support-error:#CC635D;
 }
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.28572 var(--font);letter-spacing:.16px}
@@ -438,7 +439,8 @@ let CHARTS=[],LIVE=[];
 function chart(o){CHARTS.push(o);return`<div class="cchart" data-c="${CHARTS.length-1}"></div>`}
 function drawCharts(){LIVE.forEach(c=>{try{c.destroy()}catch(e){}});LIVE=[];const K=window.CarbonKit&&CarbonKit.charts;if(!K)return;
  document.querySelectorAll('.cchart').forEach(el=>{const o=CHARTS[+el.dataset.c],data=[],many=o.series.length>1;o.series.forEach(s=>s.values.forEach((v,i)=>data.push({group:s.name,key:o.labels[i],value:Math.round(v*100)/100})));
-  const options={title:o.title,height:'300px',theme:'white',animations:false,toolbar:{enabled:false},legend:{enabled:many},tooltip:{valueFormatter:o.tip||(o.fmt?o.fmt:$m)},
+  const ds=!!document.documentElement.dataset.ds,INKS=['#34527D','#B16A45','#4F7458'],scale={};if(ds)o.series.forEach((s,i)=>{scale[s.name]=INKS[i%3]});
+  const options={title:o.title,height:'300px',theme:'white',...(ds?{color:{scale}}:{}),animations:false,toolbar:{enabled:false},legend:{enabled:many},tooltip:{valueFormatter:o.tip||(o.fmt?o.fmt:$m)},
    axes:{left:{mapsTo:'value',stacked:many&&o.kind!=='line',ticks:{formatter:o.fmt||short$}},bottom:{mapsTo:'key',scaleType:'labels'}}};
   LIVE.push(new (o.kind==='line'?K.LineChart:many?K.StackedBarChart:K.SimpleBarChart)(el,{data,options}))})}
 const tick=k=>k.length===10?String(+k.slice(8)):k.length===7?MON[+k.slice(5,7)-1]:k;
@@ -953,9 +955,9 @@ document.addEventListener('cds-header-menu-button-toggled',e=>{sideNav.expanded=
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.cur){go(h);render()}});
 window.app={exported(ok,file){toast(ok?`Exported ${file}.`:`The file could not be saved.`,ok?'done':'info')},go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
 // Diamond Stop's neutrals and blue are the default; the link in the side menu switches back to Carbon's for comparison.
-const THEMES=[['ds','Diamond Stop, brighter blue'],['ds-a','Diamond Stop, original blue'],['carbon','Carbon']];
-function themeNow(){const r=document.documentElement;return !r.dataset.ds?2:r.dataset.blue==='a'?1:0}
-function setTheme(i){const r=document.documentElement;if(i===2)delete r.dataset.ds;else r.dataset.ds='1';if(i===1)r.dataset.blue='a';else delete r.dataset.blue;try{localStorage.setItem('ds-theme',THEMES[i][0])}catch(e){}}
+const THEMES=[['ds','Diamond Stop'],['carbon','Carbon']];
+function themeNow(){return document.documentElement.dataset.ds?0:1}
+function setTheme(i){const r=document.documentElement;if(i===1)delete r.dataset.ds;else r.dataset.ds='1';try{localStorage.setItem('ds-theme',THEMES[i][0])}catch(e){}}
 {let th='ds';try{th=localStorage.getItem('ds-theme')||'ds'}catch(e){}setTheme(Math.max(0,THEMES.findIndex(x=>x[0]===th)))}
 $('sideLogo').innerHTML=$('logoT').innerHTML;
 go(location.hash.slice(1)||'today');render();

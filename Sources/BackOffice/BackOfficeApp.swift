@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 // Diamond Stop Back Office, Mac prototype.
@@ -96,6 +97,7 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
         super.init()
 
         content.add(self, name: "store")
+        content.add(self, name: "export")
         installSavedData()
         loadPage()
     }
@@ -152,8 +154,67 @@ final class WebModel: NSObject, ObservableObject, WKScriptMessageHandler {
         operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
     }
 
+    /// Asks where to save the exported report, then writes the CSV text or prints the current screen to a PDF there.
+    private func exportFile(name: String, format: String, csv: String) {
+        guard let window = webView.window else { return }
+        let pdf = format == "pdf"
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name + (pdf ? ".pdf" : ".csv")
+        panel.allowedContentTypes = [pdf ? .pdf : .commaSeparatedText]
+        panel.canCreateDirectories = true
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let url = panel.url else { return }
+            if pdf {
+                self.savePDF(to: url, window: window)
+            } else {
+                do {
+                    try Data(csv.utf8).write(to: url, options: .atomic)
+                    self.exported(true, url)
+                } catch {
+                    self.exported(false, url)
+                }
+            }
+        }
+    }
+
+    private var exportURL: URL?
+
+    private func savePDF(to url: URL, window: NSWindow) {
+        guard let info = NSPrintInfo.shared.copy() as? NSPrintInfo else { return }
+        info.horizontalPagination = .fit
+        info.topMargin = 36
+        info.bottomMargin = 36
+        info.leftMargin = 36
+        info.rightMargin = 36
+        info.jobDisposition = .save
+        info.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url
+        let operation = webView.printOperation(with: info)
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        operation.view?.frame = webView.bounds
+        exportURL = url
+        operation.runModal(for: window, delegate: self, didRun: #selector(pdfDone(_:success:contextInfo:)), contextInfo: nil)
+    }
+
+    @objc private func pdfDone(_ operation: NSPrintOperation, success: Bool, contextInfo: UnsafeMutableRawPointer?) {
+        guard let url = exportURL else { return }
+        exportURL = nil
+        exported(success && FileManager.default.fileExists(atPath: url.path), url)
+    }
+
+    private func exported(_ ok: Bool, _ url: URL) {
+        let name = (try? JSONSerialization.data(withJSONObject: [url.lastPathComponent])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        run("window.app && app.exported(\(ok), \(name)[0])")
+    }
+
     // The page sends its whole data set as JSON after each change, or "reset" to start over.
+    // "export" carries a report to save: {name, format: "csv" or "pdf", csv}.
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "export", let body = message.body as? String,
+           let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any] {
+            exportFile(name: object["name"] as? String ?? "Report", format: object["format"] as? String ?? "csv", csv: object["csv"] as? String ?? "")
+            return
+        }
         guard message.name == "store", let body = message.body as? String else { return }
         if body == "reset" {
             try? FileManager.default.removeItem(at: saveURL)

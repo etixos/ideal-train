@@ -207,6 +207,7 @@ function stock(it){const k='s'+it.id;if(MEMO[k])return MEMO[k];let sold=0,rec=0,
 const DATES=[];for(let n=dn(START);n<=dn(TODAY);n++)DATES.push(iso(n));
 const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},DI={},KEY='ds-backoffice-v2';
 const native=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.store;
+const nativeExport=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export;
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
 function restore(){let o=window.__SAVED__;if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(!o||o.v!==2||!o.DAYS||!o.DAYS[TODAY])return false;
  Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
@@ -392,7 +393,7 @@ const TONE={Verified:'good',Paid:'good',Deposited:'good',Cleared:'good',Current:
 const SHAPE={good:'stable',warn:'medium',bad:'high',draft:'draft'};
 const pill=v=>TONE[v]?`<cds-shape-indicator kind="${SHAPE[TONE[v]]}" label="${esc(v)}"></cds-shape-indicator>`:esc(v);
 function toast(m,kind){const t=document.createElement('cds-toast-notification'),box=$('toasts');t.setAttribute('kind',kind==='info'?'info':'success');t.setAttribute('low-contrast','');t.setAttribute('title',kind==='info'?'Note':'Saved');t.setAttribute('subtitle',m);t.setAttribute('timeout','5000');
- box.prepend(t);while(box.children.length>3)box.lastElementChild.remove();if(kind!=='info'){LOG.unshift({t:new Date().toISOString(),m});save()}}
+ box.prepend(t);while(box.children.length>3)box.lastElementChild.remove();if(kind!=='info'&&kind!=='done'){LOG.unshift({t:new Date().toISOString(),m});save()}}
 function useTab(l){if(!l.includes(S.tab))S.tab=l[0];return S.tab}
 function useModes(l){if(!l.includes(S.P.mode))S.P.mode=l[0]}
 function pRange(){const P=S.P,y=P.key.slice(0,4);return P.mode==='All'?[START,TODAY]:P.mode==='Year'?[y+'-01-01',y+'-12-31']:P.mode==='Month'?[P.key+'-01',P.key+'-31']:[P.a,P.b]}
@@ -416,23 +417,24 @@ const mdy=d=>d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);
 function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt?' (optional)':'');
  if(x.type==='select')return`<cds-select id="${id}" label-text="${lab}" value="${esc(x.val||x.opts[0][0])}">${x.opts.map(o=>`<cds-select-item value="${esc(o[0])}">${esc(o[1])}</cds-select-item>`).join('')}</cds-select>`;
  if(x.type==='date')return`<cds-date-picker id="${id}" date-format="m/d/Y" value="${esc(x.val)}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${lab}" placeholder="mm/dd/yyyy"></cds-date-picker-input></cds-date-picker>`;
+ if(x.type==='radio')return`<cds-radio-button-group id="${id}" legend-text="${lab}" name="${id}" orientation="horizontal">${x.opts.map(o=>`<cds-radio-button value="${esc(o[0])}" label-text="${esc(o[1])}" ${o[0]===x.val?'checked':''}></cds-radio-button>`).join('')}</cds-radio-button-group>`;
  if(x.type==='number')return`<cds-number-input id="${id}" label="${lab}" value="${esc(x.val??'')}" step="any" hide-steppers allow-empty></cds-number-input>`;
  return`<cds-text-input id="${id}" label="${lab}" value="${esc(x.val??'')}"></cds-text-input>`}
 // Carbon: up to five inputs go in a modal, more go in a side panel.
-function openForm(f){if(ro())return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
+function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
  h.innerHTML=f.fields.length>5
   ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button></cds-side-panel>`
-  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">Save</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
+  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
  const el=h.firstElementChild;requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)})}
 function closeForm(){FORM=null;$('sheet').innerHTML=''}
 function submitForm(){const v={};let bad='';
- FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'?String(x.val||x.opts[0][0]):'');
+ FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'||x.type==='radio'?String(x.val||x.opts[0][0]):'');
   if(x.type==='number'){if(raw===''&&x.opt){v[x.k]=null;return}const n=parseFloat(raw);if(isNaN(n)||(!x.neg&&n<0))bad=bad||`Enter a number for ${x.label}.`;v[x.k]=n}
   else if(x.type==='date'){if(!(raw>=START&&raw<=TODAY))bad=bad||`Choose a date from ${fd(START)} to ${fd(TODAY)}.`;v[x.k]=raw}
   else{if(!raw&&!x.opt)bad=bad||`Fill in ${x.label}.`;v[x.k]=raw}});
  const msg=bad?'!'+bad:FORM.save(v);
  if(typeof msg==='string'&&msg[0]==='!'){$('err').innerHTML=`<cds-inline-notification class="inl" kind="error" low-contrast hide-close-button title="${esc(msg.slice(1))}"></cds-inline-notification>`;return}
- closeForm();S.sel=-1;render();toast(msg||'Saved.')}
+ closeForm();S.sel=-1;render();if(msg!==null)toast(msg||'Saved.')}
 const F=(k,label,type,val,x)=>Object.assign({k,label,type,val},x||{});
 
 const itemOpts=()=>GRADES.map(g=>['g:'+g,`${g} fuel · $${DAYS[TODAY].price[g].toFixed(3)} / gal`]).concat(PB.map(i=>['i:'+i.id,`${i.name} · ${$m(price(i))}`]));
@@ -529,6 +531,16 @@ function countForm(it){const s=stock(it);openForm({title:`Count ${it.name}`,note
 function fuelPriceForm(g){openForm({title:`${g} Price`,note:'Applies to today’s gallons and to new charges.',fields:[F('p','Price per gallon','number',DAYS[TODAY].price[g].toFixed(3))],
  save(v){if(v.p<=0)return'!Enter a price above zero.';DAYS[TODAY].price[g]=r3(v.p);return`${g} is now $${v.p.toFixed(3)}. Today’s fuel sales, total and expected deposit changed.`}})}
 
+// Carbon's export pattern: a small modal with the file name and the format, then save. The Mac app shows the save panel and writes the file.
+function exportForm(v){if(!nativeExport())return toast('Export needs the Mac app. In a browser, print the page instead.','info');
+ const[a,b]=pRange(),period=S.subj==='Stock on hand'?fd(TODAY):S.P.mode==='All'?'all years':S.P.mode==='Range'?`${fd(a)} to ${fd(b)}`:pLabel();
+ openForm({title:'Export',ok:'Export',any:1,fields:[F('name','File name','text',`${S.subj}, ${period}`.replace(/[\/:]/g,'-')),F('fmt','Format','radio','csv',{opts:[['csv','CSV'],['pdf','PDF']]})],
+  save(x){const name=x.name.replace(/\.(csv|pdf)$/i,'');try{nativeExport().postMessage(JSON.stringify({name,format:x.fmt,csv:x.fmt==='csv'?toCsv(v):''}))}catch(e){return'!The file could not be handed to the Mac app.'}return null}})}
+// Money and counts go out as plain numbers so a spreadsheet can add them up. Dates and labels go out as shown.
+function toCsv(v){const q=t=>/[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
+ const cell=(t,num)=>{t=String(t??'');if(!num||t.endsWith('%'))return t;const n=sortVal(t,1);return n==null?'':String(n)};
+ return'\ufeff'+[v.cols.map(c=>c[0]),...sortRows(v,v.rows.map((r,i)=>[r,i])).map(([r])=>r.c.map((t,j)=>cell(t,!!v.cols[j][1])))].map(r=>r.map(x=>q(String(x))).join(',')).join('\r\n')+'\r\n'}
+
 /* ============ screens ============ */
 const NAV=[[null,[['today','Today','home'],['review','Review','flag']]],
  ['Daily',[['daily-reports','Daily reports','report'],['transactions','Transactions','receipt']]],
@@ -617,9 +629,9 @@ function customView(){useModes(['Month','Year','All','Range']);const days=DATES.
   cols=[['Type'],N('Payments'),N('Amount')];rows=Object.keys(m).map(k=>[k,String(m[k][0]),$m(m[k][1])]);rows.push(['Total',String(tn),$m(ts)])}
  else{const tot=[0,0,0,0];cols=[['Vendor'],N('Invoices'),N('Purchases'),N('Paid'),N('Still open')];
   rows=VEND.map(v=>{const l=INV.filter(o=>o.vendor===v.id&&o.date>=a&&o.date<=b),s=l.reduce((x,o)=>x+o.amt,0),pd=l.reduce((x,o)=>x+(o.paid?o.amt:0),0);[l.length,s,pd,s-pd].forEach((n,i)=>tot[i]+=n);return[v.name,String(l.length),$m(s),$m(pd),$m(s-pd)]}).filter(r=>r[1]!=='0');rows.push(['Total',String(tot[0]),$m(tot[1]),$m(tot[2]),$m(tot[3])])}
- return{title:'Custom reports',modes:['Month','Year','All','Range'],acts:[{l:'Export',fn:()=>toast(native()?'Use File, Print to print or save this report as a PDF.':'Export is not built yet. In the Mac app, use File, Print.','info')}],
+ const v={title:'Custom reports',modes:['Month','Year','All','Range'],acts:[{l:'Export',fn:()=>exportForm(v)}],
   pre:`<div class="build"><cds-select id="subj" inline label-text="Show" value="${esc(S.subj)}">${subjects.map(k=>`<cds-select-item value="${esc(k)}">${k}</cds-select-item>`).join('')}</cds-select><span class="hint">${S.subj==='Stock on hand'?'As of '+fd(TODAY):`${fd(a<START?START:a)} to ${fd(b>TODAY?TODAY:b)} · ${nf(days.length)} days`}</span></div>`,
-  cols,chart:ch,rows:rows.map(r=>({c:r,tot:r[0]==='Total'})),plain:1}}
+  cols,chart:ch,rows:rows.map(r=>({c:r,tot:r[0]==='Total'})),plain:1};return v}
 
 const VIEWS={
  today(){const t=T(TODAY),l=todos();
@@ -790,6 +802,6 @@ narrow.addEventListener('change',fit);fit();
 document.addEventListener('cds-header-menu-button-toggled',e=>{sideNav.expanded=!!e.detail.active});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.cur){go(h);render()}});
 $('reset').addEventListener('click',()=>{try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){}});
-window.app={go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
+window.app={exported(ok,file){toast(ok?`Exported ${file}.`:`The file could not be saved.`,ok?'done':'info')},go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
 go(location.hash.slice(1)||'today');render();
 </script>

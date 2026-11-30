@@ -1,0 +1,10 @@
+time,receipt,cashier,paid by,account,total
+6:05 AM,#900001,Maria,Cash,,12.50
+6:12 AM,#900002,Maria,Card,,48.75
+6:40 AM,#900003,Maria,Card,,9.18
+7:15 AM,#900004,Dev,House charge,Kessler Ranch,88.20
+8:02 AM,#900005,Dev,Cash,,4.29
+11:30 AM,#900006,Dev,Card,,61.40
+1:02 PM,#900007,Dev,Card,,-4.99
+2:10 PM,#900008,Dev,No sale,,0.00
+5:45 PM,#900009,Maria,Cash,,23.10

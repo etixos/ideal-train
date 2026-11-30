@@ -58,6 +58,8 @@ cds-table-row.tot cds-table-cell{font-weight:600;color:var(--text)}
 cds-table-cell,cds-table-header-cell{white-space:nowrap}
 cds-table.wrap cds-table-cell{white-space:normal}
 cds-table-cell.num,cds-table-header-cell.num{text-align:right}
+cds-table-cell.ofm,cds-table-header-cell.ofm{width:48px;padding:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .empty{padding:32px 16px;color:var(--text-2)}
 #notes{display:flex;flex-direction:column;gap:8px}
 #notes:empty{display:none}
@@ -203,11 +205,12 @@ function stock(it){const k='s'+it.id;if(MEMO[k])return MEMO[k];let sold=0,rec=0,
  return MEMO[k]={on,sold,rec,adj,moves,daily,status:on<=0?'Out':on<it.par?'Low':'OK'}}
 
 const DATES=[];for(let n=dn(START);n<=dn(TODAY);n++)DATES.push(iso(n));
-const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},DI={},KEY='ds-backoffice-v2';
+const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},IMP={},DI={},KEY='ds-backoffice-v2';
 const native=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.store;
-let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
+const nativeExport=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export;
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,IMP,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
 function restore(){let o=window.__SAVED__;if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(!o||o.v!==2||!o.DAYS||!o.DAYS[TODAY])return false;
- Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
+ Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});Object.assign(IMP,o.IMP||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
 const R=rng(11),rnd=(a,b)=>a+(b-a)*R();
 let chk=4100,rcpt=600000;
 const tsold=(x,t)=>t==='Regular'?x.gal.Regular+.65*x.gal.Plus:t==='Supreme'?x.gal.Supreme+.35*x.gal.Plus:x.gal.Diesel;
@@ -353,7 +356,8 @@ const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-
 const dstat=d=>{const x=DAYS[d];return x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
 const invStatus=o=>o.pending?'No invoice':o.paid?'Paid':o.due<TODAY?'Overdue':dn(o.due)-dn(TODAY)<=7?'Due soon':'Open';
 function receipts(d){const i=DATES.indexOf(d),Q=rng(1000+i),out=[];
- for(let k=0;k<36;k++){const t=360+Math.floor(Q()*960),x=Q();let lines=[],tender=Q()<.66?'Card':'Cash',st='OK',tax=0;
+ if(IMP[d])IMP[d].rows.forEach(r=>out.push(Object.assign({lines:[[`From ${IMP[d].file}`,r.total]],st:/no sale/i.test(r.tender)?'Review':'OK'},r)));
+ else for(let k=0;k<36;k++){const t=360+Math.floor(Q()*960),x=Q();let lines=[],tender=Q()<.66?'Card':'Cash',st='OK',tax=0;
   if(x<.03){tender='No sale';st='Review';lines=[['Drawer opened, nothing sold',0]]}
   else{if(x<.6){const g=GRADES[Q()<.7?0:1+Math.floor(Q()*3)],gl=r3(6+Q()*16),p=DAYS[d].price[g];lines.push([`${g} · ${gl.toFixed(3)} gal @ $${p.toFixed(3)}`,r2(gl*p)])}
    if(x>=.45){const n=1+Math.floor(Q()*3);for(let j=0;j<n;j++){const it=PB[Math.floor(Q()*PB.length)],p=priceAt(it,d);lines.push([it.name,p]);if(it.tax)tax+=p*TAX}}
@@ -390,7 +394,7 @@ const TONE={Verified:'good',Paid:'good',Deposited:'good',Cleared:'good',Current:
 const SHAPE={good:'stable',warn:'medium',bad:'high',draft:'draft'};
 const pill=v=>TONE[v]?`<cds-shape-indicator kind="${SHAPE[TONE[v]]}" label="${esc(v)}"></cds-shape-indicator>`:esc(v);
 function toast(m,kind){const t=document.createElement('cds-toast-notification'),box=$('toasts');t.setAttribute('kind',kind==='info'?'info':'success');t.setAttribute('low-contrast','');t.setAttribute('title',kind==='info'?'Note':'Saved');t.setAttribute('subtitle',m);t.setAttribute('timeout','5000');
- box.prepend(t);while(box.children.length>3)box.lastElementChild.remove();if(kind!=='info'){LOG.unshift({t:new Date().toISOString(),m});save()}}
+ box.prepend(t);while(box.children.length>3)box.lastElementChild.remove();if(kind!=='info'&&kind!=='done'){LOG.unshift({t:new Date().toISOString(),m});save()}}
 function useTab(l){if(!l.includes(S.tab))S.tab=l[0];return S.tab}
 function useModes(l){if(!l.includes(S.P.mode))S.P.mode=l[0]}
 function pRange(){const P=S.P,y=P.key.slice(0,4);return P.mode==='All'?[START,TODAY]:P.mode==='Year'?[y+'-01-01',y+'-12-31']:P.mode==='Month'?[P.key+'-01',P.key+'-31']:[P.a,P.b]}
@@ -409,28 +413,29 @@ function openAcct(id){go('receivables');S.acct=id}
 function openRcpt(d){go('transactions');S.D=d}
 
 /* ============ entry sheets ============ */
-let FORM=null;
+let FORM=null,IMPORT=null;
 const mdy=d=>d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);
 function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt?' (optional)':'');
  if(x.type==='select')return`<cds-select id="${id}" label-text="${lab}" value="${esc(x.val||x.opts[0][0])}">${x.opts.map(o=>`<cds-select-item value="${esc(o[0])}">${esc(o[1])}</cds-select-item>`).join('')}</cds-select>`;
  if(x.type==='date')return`<cds-date-picker id="${id}" date-format="m/d/Y" value="${esc(x.val)}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${lab}" placeholder="mm/dd/yyyy"></cds-date-picker-input></cds-date-picker>`;
+ if(x.type==='radio')return`<cds-radio-button-group id="${id}" legend-text="${lab}" name="${id}" orientation="horizontal">${x.opts.map(o=>`<cds-radio-button value="${esc(o[0])}" label-text="${esc(o[1])}" ${o[0]===x.val?'checked':''}></cds-radio-button>`).join('')}</cds-radio-button-group>`;
  if(x.type==='number')return`<cds-number-input id="${id}" label="${lab}" value="${esc(x.val??'')}" step="any" hide-steppers allow-empty></cds-number-input>`;
  return`<cds-text-input id="${id}" label="${lab}" value="${esc(x.val??'')}"></cds-text-input>`}
 // Carbon: up to five inputs go in a modal, more go in a side panel.
-function openForm(f){if(ro())return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
+function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
  h.innerHTML=f.fields.length>5
   ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button></cds-side-panel>`
-  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">Save</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
+  :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
  const el=h.firstElementChild;requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)})}
-function closeForm(){FORM=null;$('sheet').innerHTML=''}
+function closeForm(){FORM=null;IMPORT=null;$('sheet').innerHTML=''}
 function submitForm(){const v={};let bad='';
- FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'?String(x.val||x.opts[0][0]):'');
+ FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'||x.type==='radio'?String(x.val||x.opts[0][0]):'');
   if(x.type==='number'){if(raw===''&&x.opt){v[x.k]=null;return}const n=parseFloat(raw);if(isNaN(n)||(!x.neg&&n<0))bad=bad||`Enter a number for ${x.label}.`;v[x.k]=n}
   else if(x.type==='date'){if(!(raw>=START&&raw<=TODAY))bad=bad||`Choose a date from ${fd(START)} to ${fd(TODAY)}.`;v[x.k]=raw}
   else{if(!raw&&!x.opt)bad=bad||`Fill in ${x.label}.`;v[x.k]=raw}});
  const msg=bad?'!'+bad:FORM.save(v);
  if(typeof msg==='string'&&msg[0]==='!'){$('err').innerHTML=`<cds-inline-notification class="inl" kind="error" low-contrast hide-close-button title="${esc(msg.slice(1))}"></cds-inline-notification>`;return}
- closeForm();S.sel=-1;render();toast(msg||'Saved.')}
+ closeForm();S.sel=-1;render();if(msg!==null)toast(msg||'Saved.')}
 const F=(k,label,type,val,x)=>Object.assign({k,label,type,val},x||{});
 
 const itemOpts=()=>GRADES.map(g=>['g:'+g,`${g} fuel · $${DAYS[TODAY].price[g].toFixed(3)} / gal`]).concat(PB.map(i=>['i:'+i.id,`${i.name} · ${$m(price(i))}`]));
@@ -527,6 +532,62 @@ function countForm(it){const s=stock(it);openForm({title:`Count ${it.name}`,note
 function fuelPriceForm(g){openForm({title:`${g} Price`,note:'Applies to today’s gallons and to new charges.',fields:[F('p','Price per gallon','number',DAYS[TODAY].price[g].toFixed(3))],
  save(v){if(v.p<=0)return'!Enter a price above zero.';DAYS[TODAY].price[g]=r3(v.p);return`${g} is now $${v.p.toFixed(3)}. Today’s fuel sales, total and expected deposit changed.`}})}
 
+// Carbon's export pattern: a small modal with the file name and the format, then save. The Mac app shows the save panel and writes the file.
+function exportForm(v){if(!nativeExport())return toast('Export needs the Mac app. In a browser, print the page instead.','info');
+ const[a,b]=pRange(),period=S.subj==='Stock on hand'?fd(TODAY):S.P.mode==='All'?'all years':S.P.mode==='Range'?`${fd(a)} to ${fd(b)}`:pLabel();
+ openForm({title:'Export',ok:'Export',any:1,fields:[F('name','File name','text',`${S.subj}, ${period}`.replace(/[\/:]/g,'-')),F('fmt','Format','radio','csv',{opts:[['csv','CSV'],['pdf','PDF']]})],
+  save(x){const name=x.name.replace(/\.(csv|pdf)$/i,'');try{nativeExport().postMessage(JSON.stringify({name,format:x.fmt,csv:x.fmt==='csv'?toCsv(v):''}))}catch(e){return'!The file could not be handed to the Mac app.'}return null}})}
+// Money and counts go out as plain numbers so a spreadsheet can add them up. Dates and labels go out as shown.
+function toCsv(v){const q=t=>/[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
+ const cell=(t,num)=>{t=String(t??'');if(!num||t.endsWith('%'))return t;const n=sortVal(t,1);return n==null?'':String(n)};
+ return'\ufeff'+[v.cols.map(c=>c[0]),...sortRows(v,v.rows.map((r,i)=>[r,i])).map(([r])=>r.c.map((t,j)=>cell(t,!!v.cols[j][1])))].map(r=>r.map(x=>q(String(x))).join(',')).join('\r\n')+'\r\n'}
+
+// Carbon's import pattern: a modal with the file uploader, a preview of what was read, then Import.
+// A prototype format, not the register's own: one day's receipts with the columns time, receipt, cashier, paid by, account and total.
+const IMPORT_COLS=['time','receipt','cashier','paid by','account','total'];
+function importForm(){if(ro())return;const d=S.D;IMPORT={d,rows:null,file:''};
+ $('sheet').innerHTML=`<cds-modal id="im" size="md" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>Import receipts</cds-modal-heading></cds-modal-header>
+ <cds-modal-body><div class="fbody"><p class="mnote">They replace the sample receipts for ${esc(fdl(d))}. House charges and account payments still come from Receivables.</p>
+ <cds-file-uploader id="imup" label-title="Add file" label-description="One day of receipts as a .csv file with the columns time, receipt, cashier, paid by, account and total. Max file size is 500 KB.">
+ <cds-file-uploader-drop-container slot="drop-container" accept=".csv text/csv">Drag and drop a file here or click to upload</cds-file-uploader-drop-container></cds-file-uploader><div id="imprev"></div></div></cds-modal-body>
+ <cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="imgo" disabled>Import</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
+ const el=$('im');requestAnimationFrame(()=>{el.open=true})}
+function csvRows(text){const rows=[];let row=[],f='',q=false;text=text.replace(/^\ufeff/,'');
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
+// Reads the file into receipts, or says what is wrong with it.
+function readReceipts(text){const rows=csvRows(text);if(!rows.length)return{err:'The file is empty.'};
+ const head=rows[0].map(h=>h.trim().toLowerCase().replace(/[_\s]+/g,' ')),at=IMPORT_COLS.map(c=>head.indexOf(c)),miss=IMPORT_COLS.filter((c,i)=>at[i]<0);
+ if(miss.length)return{err:`The first line must name the columns. Missing: ${miss.join(', ')}.`};
+ const out=[],bad=[];rows.slice(1).forEach((r,n)=>{const g=i=>(r[at[i]]??'').trim(),line=n+2;
+  const tm=g(0).match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/),tot=parseFloat(g(5).replace(/[−–]/g,'-').replace(/[$,\s]/g,''));
+  if(!tm||+tm[1]>23||+tm[2]>59||(tm[3]&&(+tm[1]<1||+tm[1]>12))){bad.push(`Line ${line}: the time “${g(0)}” is not a time of day.`);return}
+  if(isNaN(tot)){bad.push(`Line ${line}: the total “${g(5)}” is not an amount.`);return}
+  const h=tm[3]?(+tm[1]%12)+(/p/i.test(tm[3])?12:0):+tm[1],who=g(4),a=ACCTS.find(x=>x.name.toLowerCase()===who.toLowerCase());
+  out.push({t:h*60+(+tm[2]),no:g(1)||'—',cashier:g(2)||'—',tender:g(3)||'—',who:a?a.name:who,acct:a?a.id:undefined,total:r2(tot)})});
+ if(!out.length&&!bad.length)return{err:'The file has the column names but no receipts.'};
+ return{rows:out,bad}}
+function showImport(file,res){const prev=$('imprev'),up=$('imup');up.querySelectorAll('cds-file-uploader-item').forEach(x=>x.remove());
+ const item=document.createElement('cds-file-uploader-item');item.textContent=file?file.name:'';item.setAttribute('state','edit');item.setAttribute('icon-description','Remove file');
+ if(res&&res.err){item.setAttribute('invalid','');item.setAttribute('error-subject','This file cannot be imported');item.setAttribute('error-body',res.err)}
+ if(file)up.appendChild(item);const ok=!!(res&&res.rows&&res.rows.length);$('imgo').toggleAttribute('disabled',!ok);
+ if(!ok){prev.innerHTML='';return}const l=res.rows.slice().sort((a,b)=>a.t-b.t),sum=r2(l.reduce((s,r)=>s+r.total,0));
+ prev.innerHTML=`<p class="mnote">Read ${nf(l.length)} receipt${l.length>1?'s':''} from ${esc(file.name)}, ${$m(sum)} in all.${res.bad.length?` ${res.bad.length} line${res.bad.length>1?'s were':' was'} skipped.`:''}</p>
+  ${res.bad.length?`<cds-inline-notification class="inl" kind="warning" low-contrast hide-close-button title="Skipped" subtitle="${esc(res.bad.slice(0,3).join(' ')+(res.bad.length>3?' And more.':''))}"></cds-inline-notification>`:''}
+  <div class="tw"><cds-table size="xs"><cds-table-head><cds-table-header-row>${['Time','Receipt','Cashier','Paid by','Account','Total'].map((h,i)=>`<cds-table-header-cell class="${i===5?'num':''}">${h}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head>
+  <cds-table-body>${l.slice(0,8).map(r=>`<cds-table-row>${[clock(r.t),r.no,r.cashier,r.tender,r.who,$m(r.total)].map((x,i)=>`<cds-table-cell class="${i===5?'num':''}">${esc(x)}</cds-table-cell>`).join('')}</cds-table-row>`).join('')}</cds-table-body></cds-table></div>
+  ${l.length>8?`<p class="hint">The first 8 by time. All ${nf(l.length)} are imported.</p>`:''}`;IMPORT.rows=l;IMPORT.file=file.name}
+function doImport(){if(!IMPORT||!IMPORT.rows||!IMPORT.rows.length)return;const{d,rows,file}=IMPORT;IMP[d]={file,rows};closeForm();S.sel=-1;render();
+ toast(`Imported ${nf(rows.length)} receipts for ${fd(d)} from ${file}. They replace the sample receipts for that day.`)}
+document.addEventListener('cds-file-uploader-drop-container-changed',e=>{if(!IMPORT)return;const f=e.detail&&e.detail.addedFiles&&e.detail.addedFiles[0];
+ if(!f){showImport(null,null);return}
+ if(f.size>500*1024)return showImport(f,{err:'The file is larger than 500 KB.'});
+ const rd=new FileReader();rd.onload=()=>{if(IMPORT)showImport(f,readReceipts(String(rd.result)))};rd.onerror=()=>showImport(f,{err:'The file could not be read.'});rd.readAsText(f)});
+document.addEventListener('cds-file-uploader-item-deleted',()=>{if(IMPORT){IMPORT.rows=null;$('imprev').innerHTML='';$('imgo').setAttribute('disabled','')}});
+// A file dropped anywhere else would make the window open it in place of the back office.
+['dragover','drop'].forEach(k=>document.addEventListener(k,e=>{if(!e.composedPath().some(n=>n.tagName==='CDS-FILE-UPLOADER-DROP-CONTAINER')){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='none'}}));
+
 /* ============ screens ============ */
 const NAV=[[null,[['today','Today','home'],['review','Review','flag']]],
  ['Daily',[['daily-reports','Daily reports','report'],['transactions','Transactions','receipt']]],
@@ -583,7 +644,7 @@ function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Ledger','Op
  if(tab==='Ledger'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[from]=pRange();let bal=0;const rows=[];
   L.ps.forEach(p=>{if(p.date<from)bal=r2(bal+p.amt)});rows.push({c:['','Balance forward','','','',$m(bal)],pin:1});
   L.ps.filter(p=>inP(p.date)).forEach(p=>{bal=r2(bal+p.amt);const b=bal;rows.push({c:[fd(p.date),p.kind+(L.dead.has(p.id)&&p.kind!=='Reversal'?' (reversed)':''),p.ref,p.memo,$m(p.amt),$m(b)],insp:()=>postRow(p,L,b)})});
-  v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.note=`${a.contact}${a.phone?' · '+a.phone:''}. Charges in a month are billed on the 1st and due the 25th. This ledger for a month is the statement.`}
+  v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.menu=1;v.note=`${a.contact}${a.phone?' · '+a.phone:''}. Charges in a month are billed on the 1st and due the 25th. This ledger for a month is the statement.`}
  else{v.cols=[['Date'],['Reference'],['Detail'],['Due'],N('Days late'),N('Charged'),N('Still owed')];
   v.rows=L.open.map(o=>({c:[fd(o.p.date),o.p.ref,o.p.memo,fd(o.due),o.late>0?String(o.late):'—',$m(o.p.amt),$m(o.left)],insp:()=>postRow(o.p,L)}));v.note='Payments and credits pay the oldest charge first, so only these are still open.';v.emptyText='Nothing is owed.'}
  return v}
@@ -615,9 +676,9 @@ function customView(){useModes(['Month','Year','All','Range']);const days=DATES.
   cols=[['Type'],N('Payments'),N('Amount')];rows=Object.keys(m).map(k=>[k,String(m[k][0]),$m(m[k][1])]);rows.push(['Total',String(tn),$m(ts)])}
  else{const tot=[0,0,0,0];cols=[['Vendor'],N('Invoices'),N('Purchases'),N('Paid'),N('Still open')];
   rows=VEND.map(v=>{const l=INV.filter(o=>o.vendor===v.id&&o.date>=a&&o.date<=b),s=l.reduce((x,o)=>x+o.amt,0),pd=l.reduce((x,o)=>x+(o.paid?o.amt:0),0);[l.length,s,pd,s-pd].forEach((n,i)=>tot[i]+=n);return[v.name,String(l.length),$m(s),$m(pd),$m(s-pd)]}).filter(r=>r[1]!=='0');rows.push(['Total',String(tot[0]),$m(tot[1]),$m(tot[2]),$m(tot[3])])}
- return{title:'Custom reports',modes:['Month','Year','All','Range'],acts:[{l:'Export',fn:()=>toast(native()?'Use File, Print to print or save this report as a PDF.':'Export is not built yet. In the Mac app, use File, Print.','info')}],
+ const v={title:'Custom reports',modes:['Month','Year','All','Range'],acts:[{l:'Export',fn:()=>exportForm(v)}],
   pre:`<div class="build"><cds-select id="subj" inline label-text="Show" value="${esc(S.subj)}">${subjects.map(k=>`<cds-select-item value="${esc(k)}">${k}</cds-select-item>`).join('')}</cds-select><span class="hint">${S.subj==='Stock on hand'?'As of '+fd(TODAY):`${fd(a<START?START:a)} to ${fd(b>TODAY?TODAY:b)} · ${nf(days.length)} days`}</span></div>`,
-  cols,chart:ch,rows:rows.map(r=>({c:r,tot:r[0]==='Total'})),plain:1}}
+  cols,chart:ch,rows:rows.map(r=>({c:r,tot:r[0]==='Total'})),plain:1};return v}
 
 const VIEWS={
  today(){const t=T(TODAY),l=todos();
@@ -631,7 +692,8 @@ const VIEWS={
   return{title:'Transactions',dayCtl:1,stats:[[String(l.length),'Receipts shown'],[$m(T(S.D).house),'House charges'],[String(l.filter(r=>r.st==='Review'||r.st==='Void').length),'To review']],
    cols:[['Time'],['Receipt'],['Cashier'],['Paid by'],['Account'],N('Total'),['Status']],
    rows:l.map(r=>({c:[clock(r.t),r.no,r.cashier,r.tender,r.who,$m(r.total),r.st],insp:()=>({title:`${r.no} · ${clock(r.t)}`,pairs:[['Date',fdl(S.D)],['Cashier',r.cashier],['Paid by',r.tender]].concat(r.who?[['Account',r.who]]:[]).concat([['Total',$m(r.total)],['Status',r.st]]),lines:r.lines.map(x=>[x[0],$m(x[1])]),acts:r.acct?[{l:'Open account',fn:()=>openAcct(r.acct)}]:[]})})),
-   note:'A sample of the day’s receipts stands in for the register file. House charges and account payments are the real entries from Receivables.'}},
+   acts:[{l:'Import',pri:1,edit:1,fn:importForm}],
+   note:(IMP[S.D]?`Receipts imported from ${IMP[S.D].file}.`:'A sample of the day’s receipts stands in for the register file.')+' House charges and account payments are the real entries from Receivables.'}},
  fuel(){const tab=useTab(['Tank readings','Sales','Deliveries']),v={title:'Fuel',tabs:['Tank readings','Sales','Deliveries']};
   if(tab==='Tank readings'){const d=S.D,x=DAYS[d],t=T(d);let diff=0,any=0;
    v.dayCtl=1;v.cols=[['Tank'],N('Opening'),N('Delivered'),N('Sold'),N('Should have'),N('Reading'),N('Difference'),N('Water'),N('Fill'),['Status']];
@@ -666,14 +728,14 @@ const VIEWS={
     insp:()=>({title:i.name,pairs:[['Code',i.code],['Department',i.dept],['Vendor',vend(itemVendor(i)).name],['Cost',$m(i.cost)],['Price',$m(price(i))],['Margin',`${$m(m)} · ${Math.round(m/price(i)*100)}%`],['Taxed',i.tax?'Yes':'No'],['On hand',nf(k.on)],['Reorder below',nf(i.par)],['Stock',k.status]],
      linesTitle:'Stock since the last count',lines:[[`Counted ${fd(i.count.date)}`,nf(i.count.qty)],['Received','+'+nf(k.rec)],['Sold','−'+nf(k.sold)],['On hand',nf(k.on)]].concat(i.hist.length>1?i.hist.map(h=>['Price from '+fd(h.from),$m(h.price)]):[]),
      acts:[{l:'Edit',edit:1,fn:()=>itemForm(i)},{l:'Count',edit:1,fn:()=>countForm(i)},{l:'Receive',pri:1,edit:1,fn:()=>receiveForm(i)}]})}}),
-   acts:[{l:'New item',pri:1,edit:1,fn:()=>itemForm(null)}],note:'On hand = last count + received − sold. Units sold come from each day’s department sales, so editing a daily report moves stock too.'}},
+   menu:1,acts:[{l:'New item',pri:1,edit:1,fn:()=>itemForm(null)}],note:'On hand = last count + received − sold. Units sold come from each day’s department sales, so editing a daily report moves stock too.'}},
  receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Activity']),Ls=ACCTS.map(a=>ledger(a.id)),mo=TODAY.slice(0,7);
   const v={title:'Receivables',tabs:['Accounts','Activity'],stats:[[$m(Ls.reduce((s,L)=>s+L.bal,0)),'Owed to the store'],[$m(Ls.reduce((s,L)=>s+L.past,0)),'Past due'],[$m(-POST.reduce((s,p)=>p.kind==='Payment'&&p.date.startsWith(mo)&&!ledger(p.acct).dead.has(p.id)?s+p.amt:s,0)),'Collected in '+MON[+mo.slice(5,7)-1]]],
    acts:[{l:'Add late fees',edit:1,fn:lateFees},{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'New charge',pri:1,edit:1,fn:()=>chargeForm(null)}]};
   if(tab==='Accounts'){v.cols=[['Account'],N('Current'),N('1 to 30 days'),N('31 to 60'),N('Over 60'),N('Balance'),N('Limit'),['Status']];
    v.rows=ACCTS.map((a,i)=>{const L=Ls[i];return{c:[a.name,...L.age.map($m),$m(L.bal),$m(a.limit),L.status],on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q=''}}});v.note='Click an account for its ledger, open charges and statement.'}
   else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];v.cols=[['Date'],['Account'],['Type'],['Reference'],['Detail'],N('Amount')];
-   v.rows=POST.filter(p=>inP(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).map(p=>({c:[fd(p.date),acct(p.acct).name,p.kind,p.ref,p.memo,$m(p.amt)],insp:()=>postRow(p,ledger(p.acct))}));v.emptyText='No activity in this period.'}
+   v.menu=1;v.rows=POST.filter(p=>inP(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).map(p=>({c:[fd(p.date),acct(p.acct).name,p.kind,p.ref,p.memo,$m(p.amt)],insp:()=>postRow(p,ledger(p.acct))}));v.emptyText='No activity in this period.'}
   return v},
  deposits(){useModes(['Month','Year','All']);const ds=DATES.filter(inP).reverse(),st=d=>{const x=DAYS[d];return x.counted==null?'To count':x.bank.cleared?'Cleared':x.bank.taken?'Deposited':'In bag'};
   const wait=DATES.filter(d=>DAYS[d].counted!=null&&!DAYS[d].bank.taken),unc=DATES.filter(d=>DAYS[d].bank.taken&&!DAYS[d].bank.cleared);
@@ -735,16 +797,22 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  let b=(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
  if(v.rows)b+=(v.stats?`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`:'')+(v.chart||'')+
    `<div class="dt"><div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${acts}</div>
-   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head>
+   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}${v.menu?'<cds-table-header-cell class="ofm"><span class="vh">Actions</span></cds-table-header-cell>':''}</cds-table-header-row></cds-table-head>
    <cds-table-body id="tb"></cds-table-body></cds-table></div><div id="after"></div></div><div id="notes"></div>`;
  $('body').innerHTML=`<div class="pane">${b}</div>`;
  drawRows(v);drawCharts()}
+// Carbon: fewer than three actions show as buttons (in the side panel here); three or more go in an overflow menu at the end of the row.
+function rowMenu(r,view){const acts=(r.insp&&r.insp().acts)||[];if(acts.length<3)return'<cds-table-cell class="ofm"></cds-table-cell>';
+ const K=window.CarbonKit,icn=K?K.icon('overflow-menu--vertical',16,'icon').replace('<svg ','<svg class="cds--overflow-menu__icon" '):'';
+ return`<cds-table-cell class="ofm"><cds-overflow-menu data-table size="md" align="left">${icn}<span slot="tooltip-content">Actions</span><cds-overflow-menu-body flipped>${acts.map(a=>`<cds-overflow-menu-item ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-overflow-menu-item>`).join('')}</cds-overflow-menu-body></cds-overflow-menu></cds-table-cell>`}
 // The table's rows, pager and notes are drawn on their own, so typing in search does not rebuild the page.
 function drawRows(v){const ip=$('insp'),view=ro();let s=null;
+ // An open overflow menu moves its list to the end of the page; the rows are about to be rebuilt, so drop any left there.
+ document.querySelectorAll('body > cds-overflow-menu-body').forEach(x=>x.remove());
  if(v.rows){const q=S.q.toLowerCase();let rows=v.rows.map((r,i)=>[r,i]).filter(([r])=>!q||r.c.join(' ').toLowerCase().includes(q));
   rows=sortRows(v,rows);
   const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
-  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}</cds-table-row>`}).join('');
+  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>`}).join('');
   $('after').innerHTML=(rows.length?'':`<div class="empty">${S.q?`Nothing matches “${esc(S.q)}”.`:v.emptyText||'Nothing here yet.'}</div>`)+
    (total>25&&!v.plain?`<cds-pagination id="pg" page="${S.page+1}" page-size="${PS}" total-items="${total}" size="md">${[25,50,100].map(n=>`<cds-select-item value="${n}">${n}</cds-select-item>`).join('')}</cds-pagination>`:'');
   $('notes').innerHTML=(S.q?`<p class="hint">${nf(total)} result${total===1?'':'s'} for “${esc(S.q)}”.</p>`:'')+(v.note?`<p class="hint">${esc(v.note)}</p>`:'');
@@ -756,10 +824,13 @@ function drawRows(v){const ip=$('insp'),view=ro();let s=null;
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('[data-close]'))return closeForm();
  if(t.closest('#fsave'))return submitForm();
+ if(t.closest('#imgo'))return doImport();
+ if(t.closest('cds-overflow-menu')&&!t.closest('cds-overflow-menu-item'))return;
  const r=t.closest('[data-role]');if(r){S.role=r.dataset.role;document.querySelectorAll('#role button').forEach(x=>x.setAttribute('aria-pressed',x===r));return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.closest)return;
  if(FORM&&e.key==='Enter'&&t.closest('#sheet')&&!t.closest('cds-select,cds-button,cds-modal-footer-button,cds-modal-close-button')){e.preventDefault();return submitForm()}
+ if(t.closest('cds-overflow-menu,cds-overflow-menu-body'))return;
  const row=t.closest('cds-table-row[data-a]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}});
 // Carbon's header cell asks to sort. The table would only reorder the rows on screen, as text, so the request is taken here and the page's rows are sorted instead.
 document.addEventListener('cds-table-header-cell-sort',e=>{const h=e.target;if(!h.closest||!h.closest('#body')||h.dataset.i==null)return;e.stopPropagation();
@@ -772,7 +843,7 @@ document.addEventListener('cds-select-selected',e=>{if(e.target.id==='subj'){S.s
 document.addEventListener('cds-date-picker-changed',e=>{const t=e.target,d=e.detail&&e.detail.selectedDates&&e.detail.selectedDates[0];if(!d||!['dd','ra','rb'].includes(t.id))return;
  const v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if(v<START||v>TODAY)return;
  if(t.id==='dd'){if(v===S.D)return;S.D=v;S.sel=-1}else{const k=t.id==='ra'?'a':'b';if(S.P[k]===v)return;S.P[k]=v;if(S.P.a>S.P.b)S.P[k==='a'?'b':'a']=v}render()});
-document.addEventListener('cds-modal-closed',()=>{if(FORM)closeForm()});
+document.addEventListener('cds-modal-closed',()=>{if(FORM||IMPORT)closeForm()});
 document.addEventListener('cds-side-panel-closed',e=>{if(e.target.id==='insp'){if(S.sel>=0){S.sel=-1;render()}}else if(FORM)closeForm()});
 document.addEventListener('cds-notification-closed',e=>{if(e.target.parentNode===$('toasts'))e.target.remove()});
 const narrow=matchMedia('(max-width:860px)'),sideNav=$('sidenav'),fit=()=>{sideNav.expanded=!narrow.matches;$('menu').active=false};
@@ -780,6 +851,6 @@ narrow.addEventListener('change',fit);fit();
 document.addEventListener('cds-header-menu-button-toggled',e=>{sideNav.expanded=!!e.detail.active});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.cur){go(h);render()}});
 $('reset').addEventListener('click',()=>{try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){}});
-window.app={go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
+window.app={exported(ok,file){toast(ok?`Exported ${file}.`:`The file could not be saved.`,ok?'done':'info')},go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb cds-button[kind="primary"]:not([disabled]),.ctl cds-button[kind="primary"]:not([disabled])');if(b)b.click()}};
 go(location.hash.slice(1)||'today');render();
 </script>

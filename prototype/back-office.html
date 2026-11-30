@@ -71,6 +71,8 @@ h1,h2,h3,p{margin:0}
 .step b{font-weight:600;padding:0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pick{height:40px;background:var(--layer);border:0;border-bottom:1px solid var(--border-strong);padding:0 16px;max-width:100%}
 .ctl .pick,.dtb .pick{height:32px}
+.dl{font-size:12px;letter-spacing:.32px;color:var(--text-2)}
+.btn.sm{height:32px}
 
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
 .stat{background:var(--layer);padding:16px;min-width:0}
@@ -817,7 +819,7 @@ function render(){ACTS=[];MEMO={};reindex();
  if(v.modes){if(v.modes.length>1)c+=seg(v.modes,S.P.mode,m=>{S.P.mode=m;S.sel=-1},'cs');
   if(S.P.mode==='Range')c+=`<input class="pick" type="date" id="ra" aria-label="From" min="${START}" max="${TODAY}" value="${S.P.a}"><input class="pick" type="date" id="rb" aria-label="To" min="${START}" max="${TODAY}" value="${S.P.b}">`;
   else if(S.P.mode!=='All')c+=step(pLabel(),pStep,'Earlier','Later')}
- if(v.dayCtl)c+=step(fdl(S.D),dStep,'Day before','Day after');
+ if(v.dayCtl)c+=`<label class="dl" for="dd">Date</label><input class="pick" type="date" id="dd" min="${START}" max="${TODAY}" value="${S.D}">`+step(DOW[dow(S.D)],dStep,'Day before','Day after')+(S.D!==TODAY?`<button type="button" class="btn ghost sm" ${on(()=>{S.D=TODAY;S.sel=-1})}>Today</button>`:'');
  const acts=(v.acts||[]).map(a=>btn(a)).join('');
  if(!v.rows&&acts)c+='<span class="sp"></span>'+acts;
  let b=(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||''),insp='';
@@ -842,7 +844,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{e.preventDefault();if(FORM)submitForm()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FORM)return closeForm();const r=e.target.closest&&e.target.closest('tr[data-a]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='search'){S.q=e.target.value;const p=e.target.selectionStart;S.sel=-1;render();const s=$('search');if(s){s.focus();s.setSelectionRange(p,p)}}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='subj'){S.subj=t.value;render()}else if((t.id==='ra'||t.id==='rb')&&t.value>=START&&t.value<=TODAY){S.P[t.id==='ra'?'a':'b']=t.value;if(S.P.a>S.P.b)S.P[t.id==='ra'?'b':'a']=t.value;render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='subj'){S.subj=t.value;render()}else if(t.id==='dd'){if(t.value>=START&&t.value<=TODAY){S.D=t.value;S.sel=-1}render()}else if((t.id==='ra'||t.id==='rb')&&t.value>=START&&t.value<=TODAY){S.P[t.id==='ra'?'a':'b']=t.value;if(S.P.a>S.P.b)S.P[t.id==='ra'?'b':'a']=t.value;render()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.cur){go(h);render()}});
 $('reset').addEventListener('click',()=>{try{if(native())native().postMessage('reset');else{localStorage.removeItem(KEY);location.reload()}}catch(e){}});
 window.app={go(id){go(id);render()},find(){const el=$('search');if(el)el.focus()},primary(){const b=document.querySelector('.dtb .btn.pri:not(:disabled),.ctl .btn.pri:not(:disabled)');if(b)b.click()}};

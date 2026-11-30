@@ -181,7 +181,9 @@ cds-contained-list-item cds-shape-indicator{color:var(--text)}
 <script src="carbon-kit.js"></script>
 <script>
 /* ============ helpers ============ */
-const START='2024-01-01',TODAY='2026-11-28';
+// Format 3 data sets carry meta: {start, today, depts, grades, tanks, feeds, real:{copiedAt}}. Without it the page uses the sample set below.
+const META=(window.__SAVED__&&window.__SAVED__.v===3&&window.__SAVED__.meta)||null,REAL=!!(META&&META.real);
+const START=META&&META.start||'2024-01-01',TODAY=META&&META.today||'2026-11-28';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const dn=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5;
 const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
@@ -201,9 +203,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ============ the one set of data every screen reads ============ */
-const DEPTS=[['Automotive',60],['Beer',620],['Beverages',540],['Essentials',110],['Grocery',260],['Kitchen',520],['Pizza',310],['Propane',70],['Singles',180],['Snacks',420],['Tobacco',1050],['Vapes',190],['Wine',80],['Wings',140]];
-const GRADES=['Regular','Plus','Supreme','Diesel'];
-const TANKS=[{id:'Regular',cap:10000},{id:'Supreme',cap:3000},{id:'Diesel',cap:5000}];
+const DEPTS=META&&META.depts?META.depts.map(n=>[n,0]):[['Automotive',60],['Beer',620],['Beverages',540],['Essentials',110],['Grocery',260],['Kitchen',520],['Pizza',310],['Propane',70],['Singles',180],['Snacks',420],['Tobacco',1050],['Vapes',190],['Wine',80],['Wings',140]];
+const GRADES=META&&META.grades||['Regular','Plus','Supreme','Diesel'];
+const TANKS=META&&META.tanks||[{id:'Regular',cap:10000},{id:'Supreme',cap:3000},{id:'Diesel',cap:5000}];
+// Which grades draw on which tank, and how much. In the sample, Plus is blended from Regular and Supreme.
+const FEEDS=META&&META.feeds||{Regular:{Regular:1,Plus:.65},Supreme:{Supreme:1,Plus:.35},Diesel:{Diesel:1}};
+const G0=GRADES[0],GD=GRADES.includes('Diesel')?'Diesel':GRADES[GRADES.length-1];
 const FUEL_MARGIN=.24, TAX=.0825;
 const VEND=[
  {id:'sunoco',name:'Sunoco',cat:'Fuel',terms:5,method:'Bank draft',pre:'SUN'},
@@ -218,7 +223,7 @@ const VEND=[
  {id:'electric',name:'Bluebonnet Electric',cat:'Utilities',terms:15,method:'Bank draft',pre:'BBE',dom:12,amt:1900,split:[['Electric service',1]]},
  {id:'disposal',name:'Texas Disposal',cat:'Services',terms:30,method:'Check',pre:'TDS',dom:3,amt:210,split:[['Trash service',1]]},
  {id:'lottery',name:'Texas Lottery',cat:'Lottery',terms:3,method:'Bank draft',pre:'TL'}];
-const vend=id=>VEND.find(v=>v.id===id);
+const vend=id=>VEND.find(v=>v.id===id)||{id,name:'—',cat:'',terms:0,method:'Check',pre:'INV',dows:[2]};
 const ACCTS=[
  {id:'ortiz',name:'Ortiz Landscaping',contact:'Ray Ortiz',phone:'979-555-0114',limit:2500,b:'good',n:[2,5],g:'Regular'},
  {id:'kessler',name:'Kessler Ranch',contact:'Tom Kessler',phone:'979-555-0127',limit:3000,b:'slow',n:[3,6],g:'Diesel'},
@@ -239,7 +244,7 @@ const priceAt=(it,d)=>{let p=it.hist[0].price;it.hist.forEach(h=>{if(h.from<=d)p
 const price=it=>priceAt(it,TODAY);
 const MOVES=[],COUNT0=add(TODAY.slice(0,8)+'01',-1);
 const itemVendor=it=>/Pepsi/.test(it.name)?'pepsi':/Ice/.test(it.name)?'ice':({Beer:'hopkins',Singles:'hopkins',Wine:'hopkins',Beverages:'coke',Kitchen:'gfs',Wings:'gfs',Pizza:'hunt'})[it.dept]||'gsc';
-const units=(it,d)=>Math.round(DAYS[d].depts[it.dept]*.6/PB.filter(i=>i.dept===it.dept).length/priceAt(it,d));
+const units=(it,d)=>Math.round((DAYS[d].depts[it.dept]||0)*.6/PB.filter(i=>i.dept===it.dept).length/priceAt(it,d));
 function stock(it){const k='s'+it.id;if(MEMO[k])return MEMO[k];let sold=0,rec=0,adj=0,week=0;const moves=[];
  for(let i=DATES.length-1;i>=0&&DATES[i]>it.count.date;i--)sold+=units(it,DATES[i]);
  for(let i=DATES.length-7;i<DATES.length;i++)week+=units(it,DATES[i]);
@@ -249,14 +254,19 @@ function stock(it){const k='s'+it.id;if(MEMO[k])return MEMO[k];let sold=0,rec=0,
 
 const DATES=[];for(let n=dn(START);n<=dn(TODAY);n++)DATES.push(iso(n));
 const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},IMP={},DI={},KEY='ds-backoffice-v2';
-const native=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.store;
+const native=()=>window.webkit&&webkit.messageHandlers&&(REAL?webkit.messageHandlers.storeReal:webkit.messageHandlers.store);
 const nativeExport=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export;
-let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,IMP,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
-function restore(){let o=window.__SAVED__;if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(!o||o.v!==2||!o.DAYS||!o.DAYS[TODAY])return false;
- Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});Object.assign(IMP,o.IMP||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:META?3:2,meta:META||undefined,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,IMP,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
+function restore(){let o=window.__SAVED__;if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(!o||(o.v!==2&&o.v!==3)||!o.DAYS||!o.DAYS[TODAY])return false;
+ Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});Object.assign(IMP,o.IMP||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES||[]],[PB,o.PB||PB.slice()],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;if(!o.PB)sampleStock();return true}
 const R=rng(11),rnd=(a,b)=>a+(b-a)*R();
+// The sample price book's counts and deliveries since the last month end. A real data set keeps the sample price book, so it uses this too.
+function sampleStock(){const since=DATES.filter(d=>d>COUNT0);
+ PB.forEach(it=>{const avg=since.length?since.reduce((s,d)=>s+units(it,d),0)/since.length:0,v=vend(itemVendor(it)),dw=v.dows||[2];
+  it.par=Math.max(1,Math.round(avg*4));it.count={date:COUNT0,qty:Math.round(avg*rnd(6,11))};
+  since.forEach(d=>{if(dw.includes(dow(d)))MOVES.push({item:it.id,date:d,kind:'Received',qty:Math.max(1,Math.round(avg*7*rnd(.75,1.1)/dw.length)),ref:v.name})})})}
 let chk=4100,rcpt=600000;
-const tsold=(x,t)=>t==='Regular'?x.gal.Regular+.65*x.gal.Plus:t==='Supreme'?x.gal.Supreme+.35*x.gal.Plus:x.gal.Diesel;
+const tsold=(x,t)=>{if(x.soldTank&&x.soldTank[t]!=null)return x.soldTank[t];const f=FEEDS[t]||{[t]:1};let n=0;for(const g in f)n+=(x.gal[g]||0)*f[g];return n};
 function addInv(vid,date,amt,lines,no){const v=vend(vid),o={id:INV.length,vendor:vid,no:no||v.pre+'-'+(10000+INV.length),date,due:add(date,v.terms),amt:r2(amt),lines,paid:null};INV.push(o);return o}
 function post(a,date,kind,amt,ref,memo,method,extra){const o=Object.assign({id:POST.length,acct:a,date,kind,amt:r2(amt),ref:ref||'',memo:memo||'',method:method||''},extra||{});POST.push(o);return o}
 
@@ -289,10 +299,7 @@ if(!restore())(function generate(){
  });
  INV.forEach(o=>{if(o.due<=TODAY){const m=vend(o.vendor).method;o.paid={date:o.due,method:m,ref:m==='Check'?'Check '+(chk++):''}}});
  ['ice','cintas'].forEach(v=>{const l=INV.filter(o=>o.vendor===v&&o.paid);if(l.length)l[l.length-1].paid=null});
- const since=DATES.filter(d=>d>COUNT0);
- PB.forEach(it=>{const avg=since.reduce((s,d)=>s+units(it,d),0)/since.length,v=vend(itemVendor(it)),dw=v.dows||[2];
-  it.par=Math.max(1,Math.round(avg*4));it.count={date:COUNT0,qty:Math.round(avg*rnd(6,11))};
-  since.forEach(d=>{if(dw.includes(dow(d)))MOVES.push({item:it.id,date:d,kind:'Received',qty:Math.max(1,Math.round(avg*7*rnd(.75,1.1)/dw.length)),ref:v.name})})});
+ sampleStock();
  const months=[...new Set(DATES.map(d=>d.slice(0,7)))];
  months.forEach((m,mi)=>ACCTS.forEach(a=>{
   if(mi>0){const sb=r2(POST.reduce((s,p)=>p.acct===a.id&&p.date<m+'-01'?s+p.amt:s,0));let pay=0;
@@ -362,7 +369,7 @@ function T(d){const x=DAYS[d];let store=x.tax;for(const k in x.depts)store+=x.de
 function agg(days){const o={store:0,fuel:0,gal:0,lot:0,total:0,house:0,pay:0,out:0,payout:0,dep:0,os:0,open:0,chg:0,scratch:0,draw:0,n:0};
  days.forEach(d=>{const t=T(d),x=DAYS[d];['store','fuel','gal','lot','total','house','pay','out','payout'].forEach(k=>o[k]+=t[k]);o.dep+=t.counted??t.expected;o.os+=t.os||0;if(x.status!=='Verified')o.open++;else{o.n++;if(Math.abs(t.expected-x.vexp)>.004)o.chg++}o.scratch+=x.scratch;o.draw+=x.draw});return o}
 const delivered=(d,t)=>IX.deliv[d+'|'+t]||0;
-function opening(d,t){const i=DI[d];if(i<=0)return TANKS.find(k=>k.id===t).cap*.6;const p=DATES[i-1],r=DAYS[p].read[t];return r!=null?r:book(p,t)}
+function opening(d,t){const i=DI[d];if(i<=0)return META&&META.open&&META.open[t]!=null?META.open[t]:TANKS.find(k=>k.id===t).cap*.6;const p=DATES[i-1],r=DAYS[p].read[t];return r!=null?r:book(p,t)}
 function book(d,t){return opening(d,t)+delivered(d,t)-tsold(DAYS[d],t)}
 const level=t=>DAYS[TODAY].read[t]??book(TODAY,t);
 const dueOf=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m===12?(y+1)+'-01-25':y+'-'+pad(m+1)+'-25'};
@@ -376,7 +383,7 @@ function ledger(id){if(MEMO[id])return MEMO[id];
  const age=[0,0,0,0],open=[];
  deb.forEach(x=>{if(x.left<=0)return;const due=x.fee?x.p.date:dueOf(x.p.date),late=dn(TODAY)-dn(due),b=late<=0?0:late<=30?1:late<=60?2:3;age[b]+=x.left;open.push({p:x.p,left:x.left,due,late,fee:x.fee})});
  const bal=r2(ps.reduce((s,p)=>s+p.amt,0)),a=acct(id),past=r2(age[1]+age[2]+age[3]);
- const status=age[3]>0?'Over 60 days':past>0?'Past due':bal>=.9*a.limit?'Near limit':'Current';
+ const status=age[3]>0?'Over 60 days':past>0?'Past due':a.limit&&bal>=.9*a.limit?'Near limit':'Current';
  return MEMO[id]={ps,dead,age,open,bal,past,status}}
 function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what,amt,go,x)=>{const i=Object.assign({key,date,area,what,amt,go},x||{},STORY[key]||{});l.push(i);return i};
  DATES.forEach(d=>{const x=DAYS[d],t=T(d);
@@ -396,13 +403,13 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
 const tipOf=i=>{const k=i.key;return k.startsWith('os')?'Check the count, then look for an entry that is missing or on the wrong day. Review has the details.':k.startsWith('lot')?'Correct the register figure below. Review has the details.':k.startsWith('chg')?'Check the figures, then choose Verify again.':k.startsWith('dup')?'Open the second payment and choose Reverse.':i.what.startsWith('Charge')?'Open the charge and choose Move.':'Open the payment and choose Check returned.'};
 const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-button title="${esc(i.what)} · ${esc(i.amt)}" subtitle="${esc(tipOf(i))}"`;
  return i.btn?`<cds-actionable-notification ${a} inline><cds-actionable-notification-button slot="action" ${on(i.go)}>Show</cds-actionable-notification-button></cds-actionable-notification>`:`<cds-inline-notification ${a}></cds-inline-notification>`};
-const dstat=d=>{const x=DAYS[d];return x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
+const dstat=d=>{const x=DAYS[d];return x.missing?'No report':x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
 const invStatus=o=>o.pending?'No invoice':o.paid?'Paid':o.due<TODAY?'Overdue':dn(o.due)-dn(TODAY)<=7?'Due soon':'Open';
 function receipts(d){const i=DATES.indexOf(d),Q=rng(1000+i),out=[];
  if(IMP[d])IMP[d].rows.forEach(r=>out.push(Object.assign({lines:[[`From ${IMP[d].file}`,r.total]],st:/no sale/i.test(r.tender)?'Review':'OK'},r)));
  else for(let k=0;k<36;k++){const t=360+Math.floor(Q()*960),x=Q();let lines=[],tender=Q()<.66?'Card':'Cash',st='OK',tax=0;
   if(x<.03){tender='No sale';st='Review';lines=[['Drawer opened, nothing sold',0]]}
-  else{if(x<.6){const g=GRADES[Q()<.7?0:1+Math.floor(Q()*3)],gl=r3(6+Q()*16),p=DAYS[d].price[g];lines.push([`${g} · ${gl.toFixed(3)} gal @ $${p.toFixed(3)}`,r2(gl*p)])}
+  else{if(x<.6){const g=GRADES[Q()<.7?0:1+Math.floor(Q()*(GRADES.length-1))],gl=r3(6+Q()*16),p=DAYS[d].price[g];lines.push([`${g} · ${gl.toFixed(3)} gal @ $${p.toFixed(3)}`,r2(gl*p)])}
    if(x>=.45){const n=1+Math.floor(Q()*3);for(let j=0;j<n;j++){const it=PB[Math.floor(Q()*PB.length)],p=priceAt(it,d);lines.push([it.name,p]);if(it.tax)tax+=p*TAX}}
    if(tax)lines.push(['Tax',r2(tax)]);
    if(x>.975){st='Void';lines=lines.map(l=>[l[0],-l[1]])}}
@@ -432,7 +439,7 @@ const ro=()=>S.role==='viewer';
 let ACTS=[];
 const on=fn=>`data-a="${ACTS.push(fn)-1}"`;
 const TONE={Verified:'good',Paid:'good',Deposited:'good',Cleared:'good',Current:'good',OK:'good',
- Draft:'draft','Due soon':'warn','In bag':'warn','Past due':'warn',Review:'warn',Open:'warn',Low:'warn','No invoice':'warn','No reading':'warn','To count':'warn','Near limit':'warn',Reversed:'warn',Changed:'warn',Out:'bad',
+ Draft:'draft','Due soon':'warn','In bag':'warn','Past due':'warn',Review:'warn',Open:'warn',Low:'warn','No invoice':'warn','No reading':'warn','To count':'warn','Near limit':'warn','No report':'warn',Reversed:'warn',Changed:'warn',Out:'bad',
  Overdue:'bad','Over 60 days':'bad',Void:'bad'};
 const SHAPE={good:'stable',warn:'medium',bad:'high',draft:'draft'};
 const pill=v=>TONE[v]?`<cds-shape-indicator kind="${SHAPE[TONE[v]]}" label="${esc(v)}"></cds-shape-indicator>`:esc(v);
@@ -499,7 +506,7 @@ const F=(k,label,type,val,x)=>Object.assign({k,label,type,val},x||{});
 
 const itemOpts=()=>GRADES.map(g=>['g:'+g,`${g} fuel · $${DAYS[TODAY].price[g].toFixed(3)} / gal`]).concat(PB.map(i=>['i:'+i.id,`${i.name} · ${$m(price(i))}`]));
 function chargeForm(id){openForm({title:'New charge',note:'The amount comes from the price book on that date.',
- fields:[F('acct','Account','select',id||ACCTS[0].id,{opts:ACCTS.map(a=>[a.id,a.name])}),F('date','Date','date',TODAY),F('item','Item','select','g:Diesel',{opts:itemOpts()}),F('qty','Gallons or quantity','number',1)],
+ fields:[F('acct','Account','select',id||ACCTS[0].id,{opts:ACCTS.map(a=>[a.id,a.name])}),F('date','Date','date',TODAY),F('item','Item','select','g:'+GD,{opts:itemOpts()}),F('qty','Gallons or quantity','number',1)],
  save(v){if(v.qty<=0)return'!Enter a quantity above zero.';let amt,memo;
   if(v.item[0]==='g'){const g=v.item.slice(2),p=DAYS[v.date].price[g];amt=v.qty*p;memo=`${g} · ${v.qty.toFixed(3)} gal @ $${p.toFixed(3)}`}
   else{const it=PB[+v.item.slice(2)],p=priceAt(it,v.date);amt=v.qty*p*(it.tax?1+TAX:1);memo=`${it.name} × ${v.qty}${it.tax?', with tax':''}`}
@@ -514,7 +521,7 @@ function creditForm(id){openForm({title:'Credit',note:'Lowers what the account o
  save(v){if(v.amt<=0)return'!Enter an amount above zero.';post(id,v.date,'Credit',-v.amt,'Credit memo',v.memo,'');return`Credit of ${$m(v.amt)} recorded for ${acct(id).name}.`}})}
 function acctForm(a){openForm({title:a?'Edit account':'New account',
  fields:[F('name','Name','text',a?a.name:''),F('contact','Contact','text',a?a.contact:'',{opt:1}),F('phone','Phone','text',a?a.phone:'',{opt:1}),F('limit','Credit limit','number',a?a.limit:1000)],
- save(v){if(a){Object.assign(a,v);return'Account saved. The new name shows everywhere the account appears.'}ACCTS.push(Object.assign({id:'a'+ACCTS.length,b:'good',n:[0,0],g:'Regular'},v));return'Account added.'}})}
+ save(v){if(a){Object.assign(a,v);return'Account saved. The new name shows everywhere the account appears.'}ACCTS.push(Object.assign({id:'a'+ACCTS.length,b:'good',n:[0,0],g:G0},v));return'Account added.'}})}
 function reverse(p){openForm({title:'Reverse '+p.kind.toLowerCase(),note:'Use this when the entry was made by mistake. The original stays on the ledger, marked reversed.',fields:[F('why','Reason','text','')],
  save(v){post(p.acct,TODAY,'Reversal',-p.amt,'Reverses '+(p.ref||p.kind),v.why,'',{of:p.id,rk:p.kind,rm:p.method});return`Reversed the ${p.kind.toLowerCase()} of ${$m(Math.abs(p.amt))} on ${acct(p.acct).name}, dated ${fd(p.date)}. Reason: ${v.why}`}})}
 function lateFees(){const mo=TODAY.slice(0,7);let n=0,sum=0;ACCTS.forEach(a=>{const L=ledger(a.id);if(L.ps.some(p=>p.kind==='Late fee'&&p.date.startsWith(mo)&&!L.dead.has(p.id)))return;
@@ -534,7 +541,7 @@ function correctForm(d,k){const x=DAYS[d],cur=figGet(x,k),typed=figTyped(k),g=k.
    figSet(x,k,nv);return`${typed?'Changed':'Corrected'} ${figLabel(k)} for ${fd(d)} from ${figFmt(k,cur)} to ${figFmt(k,nv)}. Reason: ${v.why}`}})}
 const fig=(d,k,label,val)=>{const x=DAYS[d],c=x.src[k]!==undefined;return`<button type="button" class="kv fig" ${on(()=>correctForm(d,k))}><span>${esc(label||figLabel(k))}${c?`<small>Store close ${esc(figFmt(k,x.src[k]))} · ${esc(x.why[k]||'')}</small>`:''}</span><span>${esc(val??figFmt(k,figGet(x,k)))}</span></button>`};
 function payoutForm(d,p){openForm({view:!!p,title:p?(ro()?'Payment':'Edit payment'):'New payment',note:'Cash that left the drawer. It lowers the expected deposit for that day.',
- fields:[F('type','Type','select',p?p.type:'Store expense',{opts:['Store expense','Cash payroll','Loan','Other'].map(m=>[m,m])}),F('who','Paid to','text',p?p.who:''),F('amt','Amount','number',p?p.amt.toFixed(2):''),F('date','Date','date',p?p.date:d),F('note','Note','text',p?p.note:'',{opt:1})],
+ fields:[F('type','Type','select',p?p.type:'Store expense',{opts:['Store expense','Vendor payment','Cash payroll','Loan','Other'].map(m=>[m,m])}),F('who','Paid to','text',p?p.who:''),F('amt','Amount','number',p?p.amt.toFixed(2):''),F('date','Date','date',p?p.date:d),F('note','Note','text',p?p.note:'',{opt:1})],
  save(v){if(v.amt<=0)return'!Enter an amount above zero.';v.amt=r2(v.amt);if(p){const was=`${$m(p.amt)} on ${fd(p.date)}`;Object.assign(p,v);return`Changed the ${v.type.toLowerCase()} to ${v.who} from ${was} to ${$m(v.amt)} on ${fd(v.date)}.`}
   PAYOUT.push(Object.assign({id:PAYOUT.length},v));return`Added ${v.type.toLowerCase()} of ${$m(v.amt)} to ${v.who} on ${fd(v.date)}. That day’s expected deposit dropped by the same amount.`}})}
 function moveForm(p){openForm({title:'Move charge',note:`${$m(p.amt)} on ${fd(p.date)}. It is reversed here and added to the other account on the same day.`,
@@ -569,7 +576,7 @@ function readForm(d){const x=DAYS[d];openForm({title:`Tank readings · ${fd(d)}`
  fields:TANKS.flatMap(t=>[F(t.id,`${t.id}, gallons`,'number',x.read[t.id]??'',{opt:1}),F('w'+t.id,`${t.id}, water inches`,'number',x.water[t.id]||0)]),
  save(v){TANKS.forEach(t=>{x.read[t.id]=v[t.id];x.water[t.id]=v['w'+t.id]});return'Readings saved. The difference, fill level and the next day’s opening changed.'}})}
 function delivForm(){openForm({title:'New delivery',note:'Adds the fuel to the tank and creates the Sunoco invoice.',
- fields:[F('date','Date','date',TODAY),F('tank','Tank','select','Regular',{opts:TANKS.map(t=>[t.id,t.id])}),F('gal','Gallons','number',''),F('cost','Cost per gallon','number',r3(DAYS[TODAY].price.Regular-FUEL_MARGIN)),F('bol','BOL number','text','')],
+ fields:[F('date','Date','date',TODAY),F('tank','Tank','select',TANKS[0].id,{opts:TANKS.map(t=>[t.id,t.id])}),F('gal','Gallons','number',''),F('cost','Cost per gallon','number',r3((DAYS[TODAY].price[TANKS[0].id]??DAYS[TODAY].price[G0]??0)-FUEL_MARGIN)),F('bol','BOL number','text','')],
  save(v){if(v.gal<=0)return'!Enter the gallons delivered.';const amt=r2(v.gal*v.cost),o=addInv('sunoco',v.date,amt,[[`${v.tank} · ${nf(v.gal)} gal @ $${v.cost.toFixed(3)}`,amt]],'BOL '+v.bol);DELIV.push({date:v.date,tank:v.tank,gal:v.gal,cost:v.cost,inv:o.id});
   return`Delivery added. The ${v.tank} tank, a ${$m(amt)} Sunoco invoice and what is owed to vendors changed.`}})}
 function invForm(vid){openForm({title:'New invoice',note:'The due date comes from the vendor’s terms.',
@@ -665,7 +672,7 @@ const N=c=>[c,'n'];
 const kv=(a,b,fn,cls)=>fn?`<button type="button" class="kv link ${cls||''}" ${on(fn)}><span>${esc(a)}</span><span>${esc(b)} ›</span></button>`:`<div class="kv ${cls||''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 
 function todos(){const l=[];
- DATES.slice(-40).filter(d=>DAYS[d].status!=='Verified').forEach(d=>{const t=T(d);l.push(t.counted==null?[`Count the deposit for ${fd(d)}`,`Expected ${$m(t.expected)}`,()=>openDay(d)]:[`Verify the ${fd(d)} report`,`Over / short ${sg(t.os)}`,()=>openDay(d)])});
+ DATES.slice(-40).filter(d=>DAYS[d].status!=='Verified'&&!DAYS[d].missing).forEach(d=>{const t=T(d);l.push(t.counted==null?[`Count the deposit for ${fd(d)}`,`Expected ${$m(t.expected)}`,()=>openDay(d)]:[`Verify the ${fd(d)} report`,`Over / short ${sg(t.os)}`,()=>openDay(d)])});
  const iss=issues();if(iss.length)l.unshift([`Review ${iss.length} figure${iss.length>1?'s':''} that do not agree`,`Across ${new Set(iss.map(i=>i.date.slice(0,7))).size} months`,()=>go('review'),1]);
  const low=PB.filter(i=>stock(i).status!=='OK');if(low.length)l.push([`Reorder ${low.length} item${low.length>1?'s':''}`,low.slice(0,3).map(i=>i.name).join(', ')+(low.length>3?' and more':''),()=>go('price-book')]);
  const miss=TANKS.filter(t=>DAYS[TODAY].read[t.id]==null);if(miss.length)l.push([`Enter tank readings for ${fd(TODAY)}`,miss.map(t=>t.id).join(', '),()=>{go('fuel');S.D=TODAY}]);
@@ -705,7 +712,7 @@ function postRow(p,L,bal){const a=acct(p.acct),dead=L.dead.has(p.id);
   acts:[p.kind==='Charge'&&{l:'Open receipt',fn:()=>openRcpt(p.date)},!dead&&p.kind==='Charge'&&{l:'Move',edit:1,fn:()=>moveForm(p)},!dead&&p.kind==='Payment'&&!POST.some(q=>q.of===p.id)&&{l:'Check returned',edit:1,fn:()=>returnForm(p)},!dead&&p.kind!=='Reversal'&&{l:'Reverse',edit:1,fn:()=>reverse(p)}].filter(Boolean)}}
 function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Ledger','Open charges']);
  const v={title:a.name,alerts:issues().filter(i=>i.acct===a.id).map(i=>Object.assign({},i,{btn:1})),back:()=>{S.acct=null;S.tab=null},backLabel:'Accounts',tabs:['Ledger','Open charges'],
-  stats:[[$m(L.bal),'Balance'],[$m(L.past),'Past due'],[$m(a.limit),`Credit limit, ${Math.max(0,Math.round(L.bal/a.limit*100))}% used`]],
+  stats:[[$m(L.bal),'Balance'],[$m(L.past),'Past due'],a.limit?[$m(a.limit),`Credit limit, ${Math.max(0,Math.round(L.bal/a.limit*100))}% used`]:['—','No credit limit set']],
   acts:[{l:'Edit',edit:1,fn:()=>acctForm(a)},{l:'Credit',edit:1,fn:()=>creditForm(a.id)},{l:'Charge',edit:1,fn:()=>chargeForm(a.id)},{l:'Payment',pri:1,edit:1,fn:()=>payForm(a.id)}]};
  if(tab==='Ledger'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[from]=pRange();let bal=0;const rows=[];
   L.ps.forEach(p=>{if(p.date<from)bal=r2(bal+p.amt)});rows.push({c:['','Balance forward','','','',$m(bal)],pin:1});
@@ -759,7 +766,7 @@ const VIEWS={
    cols:[['Time'],['Receipt'],['Cashier'],['Paid by'],['Account'],N('Total'),['Status']],
    rows:l.map(r=>({c:[clock(r.t),r.no,r.cashier,r.tender,r.who,$m(r.total),r.st],insp:()=>({title:`${r.no} · ${clock(r.t)}`,pairs:[['Date',fdl(S.D)],['Cashier',r.cashier],['Paid by',r.tender]].concat(r.who?[['Account',r.who]]:[]).concat([['Total',$m(r.total)],['Status',r.st]]),lines:r.lines.map(x=>[x[0],$m(x[1])]),acts:r.acct?[{l:'Open account',fn:()=>openAcct(r.acct)}]:[]})})),
    acts:[{l:'Import',pri:1,edit:1,fn:importForm}],
-   note:(IMP[S.D]?`Receipts imported from ${IMP[S.D].file}.`:'A sample of the day’s receipts stands in for the register file.')+' House charges and account payments are the real entries from Receivables.'}},
+   note:(IMP[S.D]?`Receipts imported from ${IMP[S.D].file}.`:REAL?'These are sample receipts, not the store’s. Real receipts are not copied from Reports yet.':'A sample of the day’s receipts stands in for the register file.')+' House charges and account payments are the real entries from Receivables.'}},
  fuel(){const tab=useTab(['Tank readings','Sales','Deliveries']),v={title:'Fuel',tabs:['Tank readings','Sales','Deliveries']};
   if(tab==='Tank readings'){const d=S.D,x=DAYS[d],t=T(d);let diff=0,any=0;
    v.dayCtl=1;v.cols=[['Tank'],N('Opening'),N('Delivered'),N('Sold'),N('Should have'),N('Reading'),N('Difference'),N('Water'),N('Fill'),['Status']];
@@ -768,7 +775,7 @@ const VIEWS={
    v.stats=[[nf(t.gal)+' gal','Sold'],[$m(t.fuel),'Fuel sales'],[any?(diff>=0?'+':'−')+nf(Math.abs(diff))+' gal':'—','Tank difference']];
    const i0=DATES.indexOf(d),span=DATES.slice(Math.max(0,i0-29),i0+1);
    v.chart=chart({title:'Tank fill, 30 days to '+fd(d),kind:'line',fmt:n=>Math.round(n)+'%',labels:span.map(e=>MON[+e.slice(5,7)-1]+' '+(+e.slice(8))),series:TANKS.map(k=>({name:k.id,values:span.map(e=>Math.max(0,(DAYS[e].read[k.id]??book(e,k.id))/k.cap*100))}))});
-   v.acts=[{l:'Enter readings',pri:1,edit:1,fn:()=>readForm(d)}];v.note='Should have = opening + delivered − sold. Opening is the day before’s reading. Plus is blended from the Regular and Supreme tanks.'}
+   v.acts=[{l:'Enter readings',pri:1,edit:1,fn:()=>readForm(d)}];v.note='Should have = opening + delivered − sold. Opening is the day before’s reading.'+(META?'':' Plus is blended from the Regular and Supreme tanks.')}
   else if(tab==='Sales'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const g=groups(),all=agg(g.flatMap(x=>x.days));
    v.cols=[[S.P.mode==='Month'?'Date':'Period'],...GRADES.map(N),N('Gallons'),N('Sales')];
    v.rows=g.map(x=>{const s={};GRADES.forEach(gr=>s[gr]=x.days.reduce((a,d)=>a+DAYS[d].gal[gr],0));const a=agg(x.days);return{c:[x.label,...GRADES.map(gr=>nf(s[gr])),nf(a.gal),$m(a.fuel)],on:()=>{if(x.k.length===10)openDay(x.k);else drill(x.k)}}});
@@ -799,7 +806,7 @@ const VIEWS={
   const v={title:'Receivables',tabs:['Accounts','Activity'],stats:[[$m(Ls.reduce((s,L)=>s+L.bal,0)),'Owed to the store'],[$m(Ls.reduce((s,L)=>s+L.past,0)),'Past due'],[$m(-POST.reduce((s,p)=>p.kind==='Payment'&&p.date.startsWith(mo)&&!ledger(p.acct).dead.has(p.id)?s+p.amt:s,0)),'Collected in '+MON[+mo.slice(5,7)-1]]],
    acts:[{l:'Add late fees',edit:1,fn:lateFees},{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'New charge',pri:1,edit:1,fn:()=>chargeForm(null)}]};
   if(tab==='Accounts'){v.cols=[['Account'],N('Current'),N('1 to 30 days'),N('31 to 60'),N('Over 60'),N('Balance'),N('Limit'),['Status']];
-   v.rows=ACCTS.map((a,i)=>{const L=Ls[i];return{c:[a.name,...L.age.map($m),$m(L.bal),$m(a.limit),L.status],on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q=''}}});v.note='Click an account for its ledger, open charges and statement.'}
+   v.rows=ACCTS.map((a,i)=>{const L=Ls[i];return{c:[a.name,...L.age.map($m),$m(L.bal),a.limit?$m(a.limit):'—',L.status],on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q=''}}});v.note='Click an account for its ledger, open charges and statement.'}
   else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];v.cols=[['Date'],['Account'],['Type'],['Reference'],['Detail'],N('Amount')];
    v.menu=1;v.rows=POST.filter(p=>inP(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).map(p=>({c:[fd(p.date),acct(p.acct).name,p.kind,p.ref,p.memo,$m(p.amt)],insp:()=>postRow(p,ledger(p.acct))}));v.empty={title:'No activity in this period',body:'Charges, payments and credits show here when they are entered.',act:{l:'New charge',edit:1,fn:()=>chargeForm(null)}}}
   return v},
@@ -845,7 +852,7 @@ function sortRows(v,rows){const s=S.sort;if(!s||s.scope!==sortScope()||s.dir==='
 
 /* ============ drawing ============ */
 function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,ic=(n,slot)=>K?K.icon(n,16,slot):'',view=ro();
- $('nav').innerHTML=NAV.map(([g,items],gi)=>(gi?'<cds-side-nav-divider></cds-side-nav-divider>':'')+items.map(([id,label,icn])=>{return`<cds-side-nav-link href="#${id}" ${id===S.cur?'active':''} ${on(()=>go(id))}>${ic(icn,'title-icon')}${label}</cds-side-nav-link>`}).join('')).join('')+`<div class="foot">Invented figures, Jan 2024 to Nov 2026. Your entries are saved on this device.<button type="button" id="reset">Reset sample data</button><button type="button" id="themeSwap">${document.documentElement.dataset.ds?'Show Carbon’s own colours':'Show Diamond Stop colours'}</button></div>`;
+ $('nav').innerHTML=NAV.map(([g,items],gi)=>(gi?'<cds-side-nav-divider></cds-side-nav-divider>':'')+items.map(([id,label,icn])=>{return`<cds-side-nav-link href="#${id}" ${id===S.cur?'active':''} ${on(()=>go(id))}>${ic(icn,'title-icon')}${label}</cds-side-nav-link>`}).join('')).join('')+`<div class="foot">${REAL?`Real figures from Reports, ${fd(START)} to ${fd(TODAY)}. Changes stay in this app.`:'Invented figures, Jan 2024 to Nov 2026. Your entries are saved on this device.<button type="button" id="reset">Reset sample data</button>'}<button type="button" id="themeSwap">${document.documentElement.dataset.ds?'Show Carbon’s own colours':'Show Diamond Stop colours'}</button></div>`;
  {const n=issues().length,rb=$('revBtn'),lab=n?`Review: ${n} to look at`:'Review: nothing to look at';rb.setAttribute('aria-label',lab);rb.setAttribute('tooltip-text',lab);rb.innerHTML=(K?K.icon('flag',20,'icon'):'')+(n?`<cds-badge-indicator slot="badge-indicator" count="${n}"></cds-badge-indicator>`:'')}
  const v=VIEWS[S.cur]();
  const btn=(a,size,slot)=>`<cds-button ${slot?`slot="${slot}"`:''} kind="${a.pri?'primary':'ghost'}" size="${size||'lg'}" ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`;
@@ -860,7 +867,7 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  if(v.dayCtl)c+=dp('dd','Date',S.D)+step(DOW[dow(S.D)],dStep,'Day before','Day after')+(S.D!==TODAY?`<cds-button kind="ghost" size="sm" ${on(()=>{S.D=TODAY;S.sel=-1})}>Today</cds-button>`:'');
  const acts=(v.acts||[]).map(a=>btn(a)).join('');
  if(!v.rows&&acts)c+='<span class="sp"></span>'+(v.acts||[]).map(a=>btn(a,'md')).join('');
- let b=(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
+ let b=(REAL?`<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Real figures, copied from Reports on ${esc(fdl(META.real.copiedAt.slice(0,10)))}." subtitle="Changes here do not reach Reports."></cds-inline-notification>`:'')+(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
  if(v.rows)b+=(v.stats?`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`:'')+(v.chart||'')+
    `<div class="dt"><div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${acts}</div>
    <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}${v.menu?'<cds-table-header-cell class="ofm"><span class="vh">Actions</span></cds-table-header-cell>':''}</cds-table-header-row></cds-table-head>

@@ -205,12 +205,12 @@ function stock(it){const k='s'+it.id;if(MEMO[k])return MEMO[k];let sold=0,rec=0,
  return MEMO[k]={on,sold,rec,adj,moves,daily,status:on<=0?'Out':on<it.par?'Low':'OK'}}
 
 const DATES=[];for(let n=dn(START);n<=dn(TODAY);n++)DATES.push(iso(n));
-const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},DI={},KEY='ds-backoffice-v2';
+const DAYS={},INV=[],DELIV=[],POST=[],LOG=[],PAYOUT=[],STORY={},IMP={},DI={},KEY='ds-backoffice-v2';
 const native=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.store;
 const nativeExport=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export;
-let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const j=JSON.stringify({v:2,DAYS,INV,DELIV,POST,MOVES,PB,ACCTS,VEND,LOG,PAYOUT,STORY,IMP,chk,rcpt});try{if(native())native().postMessage(j);else localStorage.setItem(KEY,j)}catch(e){}},250)}
 function restore(){let o=window.__SAVED__;if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}if(!o||o.v!==2||!o.DAYS||!o.DAYS[TODAY])return false;
- Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
+ Object.assign(DAYS,o.DAYS);Object.assign(STORY,o.STORY||{});Object.assign(IMP,o.IMP||{});[[PAYOUT,o.PAYOUT||[]],[INV,o.INV],[DELIV,o.DELIV],[POST,o.POST],[MOVES,o.MOVES],[PB,o.PB],[ACCTS,o.ACCTS],[VEND,o.VEND],[LOG,o.LOG||[]]].forEach(([a,b])=>{a.length=0;b.forEach(x=>a.push(x))});chk=o.chk;rcpt=o.rcpt;return true}
 const R=rng(11),rnd=(a,b)=>a+(b-a)*R();
 let chk=4100,rcpt=600000;
 const tsold=(x,t)=>t==='Regular'?x.gal.Regular+.65*x.gal.Plus:t==='Supreme'?x.gal.Supreme+.35*x.gal.Plus:x.gal.Diesel;
@@ -356,7 +356,8 @@ const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-
 const dstat=d=>{const x=DAYS[d];return x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
 const invStatus=o=>o.pending?'No invoice':o.paid?'Paid':o.due<TODAY?'Overdue':dn(o.due)-dn(TODAY)<=7?'Due soon':'Open';
 function receipts(d){const i=DATES.indexOf(d),Q=rng(1000+i),out=[];
- for(let k=0;k<36;k++){const t=360+Math.floor(Q()*960),x=Q();let lines=[],tender=Q()<.66?'Card':'Cash',st='OK',tax=0;
+ if(IMP[d])IMP[d].rows.forEach(r=>out.push(Object.assign({lines:[[`From ${IMP[d].file}`,r.total]],st:/no sale/i.test(r.tender)?'Review':'OK'},r)));
+ else for(let k=0;k<36;k++){const t=360+Math.floor(Q()*960),x=Q();let lines=[],tender=Q()<.66?'Card':'Cash',st='OK',tax=0;
   if(x<.03){tender='No sale';st='Review';lines=[['Drawer opened, nothing sold',0]]}
   else{if(x<.6){const g=GRADES[Q()<.7?0:1+Math.floor(Q()*3)],gl=r3(6+Q()*16),p=DAYS[d].price[g];lines.push([`${g} · ${gl.toFixed(3)} gal @ $${p.toFixed(3)}`,r2(gl*p)])}
    if(x>=.45){const n=1+Math.floor(Q()*3);for(let j=0;j<n;j++){const it=PB[Math.floor(Q()*PB.length)],p=priceAt(it,d);lines.push([it.name,p]);if(it.tax)tax+=p*TAX}}
@@ -412,7 +413,7 @@ function openAcct(id){go('receivables');S.acct=id}
 function openRcpt(d){go('transactions');S.D=d}
 
 /* ============ entry sheets ============ */
-let FORM=null;
+let FORM=null,IMPORT=null;
 const mdy=d=>d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(0,4);
 function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt?' (optional)':'');
  if(x.type==='select')return`<cds-select id="${id}" label-text="${lab}" value="${esc(x.val||x.opts[0][0])}">${x.opts.map(o=>`<cds-select-item value="${esc(o[0])}">${esc(o[1])}</cds-select-item>`).join('')}</cds-select>`;
@@ -426,7 +427,7 @@ function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div
   ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button></cds-side-panel>`
   :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
  const el=h.firstElementChild;requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)})}
-function closeForm(){FORM=null;$('sheet').innerHTML=''}
+function closeForm(){FORM=null;IMPORT=null;$('sheet').innerHTML=''}
 function submitForm(){const v={};let bad='';
  FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'||x.type==='radio'?String(x.val||x.opts[0][0]):'');
   if(x.type==='number'){if(raw===''&&x.opt){v[x.k]=null;return}const n=parseFloat(raw);if(isNaN(n)||(!x.neg&&n<0))bad=bad||`Enter a number for ${x.label}.`;v[x.k]=n}
@@ -541,6 +542,52 @@ function toCsv(v){const q=t=>/[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
  const cell=(t,num)=>{t=String(t??'');if(!num||t.endsWith('%'))return t;const n=sortVal(t,1);return n==null?'':String(n)};
  return'\ufeff'+[v.cols.map(c=>c[0]),...sortRows(v,v.rows.map((r,i)=>[r,i])).map(([r])=>r.c.map((t,j)=>cell(t,!!v.cols[j][1])))].map(r=>r.map(x=>q(String(x))).join(',')).join('\r\n')+'\r\n'}
 
+// Carbon's import pattern: a modal with the file uploader, a preview of what was read, then Import.
+// A prototype format, not the register's own: one day's receipts with the columns time, receipt, cashier, paid by, account and total.
+const IMPORT_COLS=['time','receipt','cashier','paid by','account','total'];
+function importForm(){if(ro())return;const d=S.D;IMPORT={d,rows:null,file:''};
+ $('sheet').innerHTML=`<cds-modal id="im" size="md" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>Import receipts</cds-modal-heading></cds-modal-header>
+ <cds-modal-body><div class="fbody"><p class="mnote">They replace the sample receipts for ${esc(fdl(d))}. House charges and account payments still come from Receivables.</p>
+ <cds-file-uploader id="imup" label-title="Add file" label-description="One day of receipts as a .csv file with the columns time, receipt, cashier, paid by, account and total. Max file size is 500 KB.">
+ <cds-file-uploader-drop-container slot="drop-container" accept=".csv text/csv">Drag and drop a file here or click to upload</cds-file-uploader-drop-container></cds-file-uploader><div id="imprev"></div></div></cds-modal-body>
+ <cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="imgo" disabled>Import</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
+ const el=$('im');requestAnimationFrame(()=>{el.open=true})}
+function csvRows(text){const rows=[];let row=[],f='',q=false;text=text.replace(/^\ufeff/,'');
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
+// Reads the file into receipts, or says what is wrong with it.
+function readReceipts(text){const rows=csvRows(text);if(!rows.length)return{err:'The file is empty.'};
+ const head=rows[0].map(h=>h.trim().toLowerCase().replace(/[_\s]+/g,' ')),at=IMPORT_COLS.map(c=>head.indexOf(c)),miss=IMPORT_COLS.filter((c,i)=>at[i]<0);
+ if(miss.length)return{err:`The first line must name the columns. Missing: ${miss.join(', ')}.`};
+ const out=[],bad=[];rows.slice(1).forEach((r,n)=>{const g=i=>(r[at[i]]??'').trim(),line=n+2;
+  const tm=g(0).match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/),tot=parseFloat(g(5).replace(/[−–]/g,'-').replace(/[$,\s]/g,''));
+  if(!tm||+tm[1]>23||+tm[2]>59||(tm[3]&&(+tm[1]<1||+tm[1]>12))){bad.push(`Line ${line}: the time “${g(0)}” is not a time of day.`);return}
+  if(isNaN(tot)){bad.push(`Line ${line}: the total “${g(5)}” is not an amount.`);return}
+  const h=tm[3]?(+tm[1]%12)+(/p/i.test(tm[3])?12:0):+tm[1],who=g(4),a=ACCTS.find(x=>x.name.toLowerCase()===who.toLowerCase());
+  out.push({t:h*60+(+tm[2]),no:g(1)||'—',cashier:g(2)||'—',tender:g(3)||'—',who:a?a.name:who,acct:a?a.id:undefined,total:r2(tot)})});
+ if(!out.length&&!bad.length)return{err:'The file has the column names but no receipts.'};
+ return{rows:out,bad}}
+function showImport(file,res){const prev=$('imprev'),up=$('imup');up.querySelectorAll('cds-file-uploader-item').forEach(x=>x.remove());
+ const item=document.createElement('cds-file-uploader-item');item.textContent=file?file.name:'';item.setAttribute('state','edit');item.setAttribute('icon-description','Remove file');
+ if(res&&res.err){item.setAttribute('invalid','');item.setAttribute('error-subject','This file cannot be imported');item.setAttribute('error-body',res.err)}
+ if(file)up.appendChild(item);const ok=!!(res&&res.rows&&res.rows.length);$('imgo').toggleAttribute('disabled',!ok);
+ if(!ok){prev.innerHTML='';return}const l=res.rows.slice().sort((a,b)=>a.t-b.t),sum=r2(l.reduce((s,r)=>s+r.total,0));
+ prev.innerHTML=`<p class="mnote">Read ${nf(l.length)} receipt${l.length>1?'s':''} from ${esc(file.name)}, ${$m(sum)} in all.${res.bad.length?` ${res.bad.length} line${res.bad.length>1?'s were':' was'} skipped.`:''}</p>
+  ${res.bad.length?`<cds-inline-notification class="inl" kind="warning" low-contrast hide-close-button title="Skipped" subtitle="${esc(res.bad.slice(0,3).join(' ')+(res.bad.length>3?' And more.':''))}"></cds-inline-notification>`:''}
+  <div class="tw"><cds-table size="xs"><cds-table-head><cds-table-header-row>${['Time','Receipt','Cashier','Paid by','Account','Total'].map((h,i)=>`<cds-table-header-cell class="${i===5?'num':''}">${h}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head>
+  <cds-table-body>${l.slice(0,8).map(r=>`<cds-table-row>${[clock(r.t),r.no,r.cashier,r.tender,r.who,$m(r.total)].map((x,i)=>`<cds-table-cell class="${i===5?'num':''}">${esc(x)}</cds-table-cell>`).join('')}</cds-table-row>`).join('')}</cds-table-body></cds-table></div>
+  ${l.length>8?`<p class="hint">The first 8 by time. All ${nf(l.length)} are imported.</p>`:''}`;IMPORT.rows=l;IMPORT.file=file.name}
+function doImport(){if(!IMPORT||!IMPORT.rows||!IMPORT.rows.length)return;const{d,rows,file}=IMPORT;IMP[d]={file,rows};closeForm();S.sel=-1;render();
+ toast(`Imported ${nf(rows.length)} receipts for ${fd(d)} from ${file}. They replace the sample receipts for that day.`)}
+document.addEventListener('cds-file-uploader-drop-container-changed',e=>{if(!IMPORT)return;const f=e.detail&&e.detail.addedFiles&&e.detail.addedFiles[0];
+ if(!f){showImport(null,null);return}
+ if(f.size>500*1024)return showImport(f,{err:'The file is larger than 500 KB.'});
+ const rd=new FileReader();rd.onload=()=>{if(IMPORT)showImport(f,readReceipts(String(rd.result)))};rd.onerror=()=>showImport(f,{err:'The file could not be read.'});rd.readAsText(f)});
+document.addEventListener('cds-file-uploader-item-deleted',()=>{if(IMPORT){IMPORT.rows=null;$('imprev').innerHTML='';$('imgo').setAttribute('disabled','')}});
+// A file dropped anywhere else would make the window open it in place of the back office.
+['dragover','drop'].forEach(k=>document.addEventListener(k,e=>{if(!e.composedPath().some(n=>n.tagName==='CDS-FILE-UPLOADER-DROP-CONTAINER')){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='none'}}));
+
 /* ============ screens ============ */
 const NAV=[[null,[['today','Today','home'],['review','Review','flag']]],
  ['Daily',[['daily-reports','Daily reports','report'],['transactions','Transactions','receipt']]],
@@ -645,7 +692,8 @@ const VIEWS={
   return{title:'Transactions',dayCtl:1,stats:[[String(l.length),'Receipts shown'],[$m(T(S.D).house),'House charges'],[String(l.filter(r=>r.st==='Review'||r.st==='Void').length),'To review']],
    cols:[['Time'],['Receipt'],['Cashier'],['Paid by'],['Account'],N('Total'),['Status']],
    rows:l.map(r=>({c:[clock(r.t),r.no,r.cashier,r.tender,r.who,$m(r.total),r.st],insp:()=>({title:`${r.no} · ${clock(r.t)}`,pairs:[['Date',fdl(S.D)],['Cashier',r.cashier],['Paid by',r.tender]].concat(r.who?[['Account',r.who]]:[]).concat([['Total',$m(r.total)],['Status',r.st]]),lines:r.lines.map(x=>[x[0],$m(x[1])]),acts:r.acct?[{l:'Open account',fn:()=>openAcct(r.acct)}]:[]})})),
-   note:'A sample of the day’s receipts stands in for the register file. House charges and account payments are the real entries from Receivables.'}},
+   acts:[{l:'Import',pri:1,edit:1,fn:importForm}],
+   note:(IMP[S.D]?`Receipts imported from ${IMP[S.D].file}.`:'A sample of the day’s receipts stands in for the register file.')+' House charges and account payments are the real entries from Receivables.'}},
  fuel(){const tab=useTab(['Tank readings','Sales','Deliveries']),v={title:'Fuel',tabs:['Tank readings','Sales','Deliveries']};
   if(tab==='Tank readings'){const d=S.D,x=DAYS[d],t=T(d);let diff=0,any=0;
    v.dayCtl=1;v.cols=[['Tank'],N('Opening'),N('Delivered'),N('Sold'),N('Should have'),N('Reading'),N('Difference'),N('Water'),N('Fill'),['Status']];
@@ -776,6 +824,7 @@ function drawRows(v){const ip=$('insp'),view=ro();let s=null;
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('[data-close]'))return closeForm();
  if(t.closest('#fsave'))return submitForm();
+ if(t.closest('#imgo'))return doImport();
  if(t.closest('cds-overflow-menu')&&!t.closest('cds-overflow-menu-item'))return;
  const r=t.closest('[data-role]');if(r){S.role=r.dataset.role;document.querySelectorAll('#role button').forEach(x=>x.setAttribute('aria-pressed',x===r));return render()}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
@@ -794,7 +843,7 @@ document.addEventListener('cds-select-selected',e=>{if(e.target.id==='subj'){S.s
 document.addEventListener('cds-date-picker-changed',e=>{const t=e.target,d=e.detail&&e.detail.selectedDates&&e.detail.selectedDates[0];if(!d||!['dd','ra','rb'].includes(t.id))return;
  const v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if(v<START||v>TODAY)return;
  if(t.id==='dd'){if(v===S.D)return;S.D=v;S.sel=-1}else{const k=t.id==='ra'?'a':'b';if(S.P[k]===v)return;S.P[k]=v;if(S.P.a>S.P.b)S.P[k==='a'?'b':'a']=v}render()});
-document.addEventListener('cds-modal-closed',()=>{if(FORM)closeForm()});
+document.addEventListener('cds-modal-closed',()=>{if(FORM||IMPORT)closeForm()});
 document.addEventListener('cds-side-panel-closed',e=>{if(e.target.id==='insp'){if(S.sel>=0){S.sel=-1;render()}}else if(FORM)closeForm()});
 document.addEventListener('cds-notification-closed',e=>{if(e.target.parentNode===$('toasts'))e.target.remove()});
 const narrow=matchMedia('(max-width:860px)'),sideNav=$('sidenav'),fit=()=>{sideNav.expanded=!narrow.matches;$('menu').active=false};

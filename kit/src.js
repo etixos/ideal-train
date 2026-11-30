@@ -7,6 +7,8 @@ import '@carbon/web-components/es/components/tile/index.js';
 import '@carbon/web-components/es/components/breadcrumb/index.js';
 import '@carbon/web-components/es/components/data-table/index.js';
 import '@carbon/web-components/es/components/overflow-menu/index.js';
+import '@carbon/web-components/es/components/file-uploader/index.js';
+import '@carbon/web-components/es/components/radio-button/index.js';
 import '@carbon/web-components/es/components/pagination/index.js';
 import '@carbon/web-components/es/components/modal/index.js';
 import '@carbon/web-components/es/components/text-input/index.js';

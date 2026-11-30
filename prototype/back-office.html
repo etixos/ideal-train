@@ -60,7 +60,7 @@ cds-table.wrap cds-table-cell{white-space:normal}
 cds-table-cell.num,cds-table-header-cell.num{text-align:right}
 cds-table-cell.ofm,cds-table-header-cell.ofm{width:48px;padding:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.empty{padding:32px 16px;color:var(--text-2)}
+.es{padding:32px 16px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}.es h3{font-size:16px;line-height:22px;font-weight:600;letter-spacing:0}.es p{color:var(--text-2);margin-bottom:16px}
 #notes{display:flex;flex-direction:column;gap:8px}
 #notes:empty{display:none}
 .hint{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-helper)}
@@ -662,12 +662,12 @@ function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Ledger','Op
   L.ps.filter(p=>inP(p.date)).forEach(p=>{bal=r2(bal+p.amt);const b=bal;rows.push({c:[fd(p.date),p.kind+(L.dead.has(p.id)&&p.kind!=='Reversal'?' (reversed)':''),p.ref,p.memo,$m(p.amt),$m(b)],insp:()=>postRow(p,L,b)})});
   v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.menu=1;v.note=`${a.contact}${a.phone?' · '+a.phone:''}. Charges in a month are billed on the 1st and due the 25th. This ledger for a month is the statement.`}
  else{v.cols=[['Date'],['Reference'],['Detail'],['Due'],N('Days late'),N('Charged'),N('Still owed')];
-  v.rows=L.open.map(o=>({c:[fd(o.p.date),o.p.ref,o.p.memo,fd(o.due),o.late>0?String(o.late):'—',$m(o.p.amt),$m(o.left)],insp:()=>postRow(o.p,L)}));v.note='Payments and credits pay the oldest charge first, so only these are still open.';v.emptyText='Nothing is owed.'}
+  v.rows=L.open.map(o=>({c:[fd(o.p.date),o.p.ref,o.p.memo,fd(o.due),o.late>0?String(o.late):'—',$m(o.p.amt),$m(o.left)],insp:()=>postRow(o.p,L)}));v.note='Payments and credits pay the oldest charge first, so only these are still open.';v.empty={title:'Nothing is owed',body:'Every charge on this account is paid.',act:{l:'Open the ledger',fn:()=>{S.tab='Ledger';S.sel=-1}}}}
  return v}
 function invView(vid){const tab=useTab(['Open','All']),V=vid&&vend(vid);let list=INV.filter(o=>!vid||o.vendor===vid);const open=list.filter(o=>!o.paid);
  const v={title:V?V.name:'Invoices',tabs:['Open','All'],cols:[['Invoice'],['Vendor'],['Dated'],['Due'],N('Amount'),['Status']],
   stats:[[$m(open.reduce((s,o)=>s+o.amt,0)),'Open'],[$m(open.filter(o=>invStatus(o)==='Due soon').reduce((s,o)=>s+o.amt,0)),'Due within 7 days'],[$m(open.filter(o=>invStatus(o)==='Overdue').reduce((s,o)=>s+o.amt,0)),'Overdue']],
-  acts:(V?[{l:'Edit vendor',edit:1,fn:()=>vendForm(V)}]:[]).concat([{l:'New invoice',pri:1,edit:1,fn:()=>invForm(vid)}]),emptyText:tab==='Open'?'Nothing is open.':'No invoices in this period.'};
+  acts:(V?[{l:'Edit vendor',edit:1,fn:()=>vendForm(V)}]:[]).concat([{l:'New invoice',pri:1,edit:1,fn:()=>invForm(vid)}]),empty:tab==='Open'?{title:'No open invoices',body:'Every invoice here is paid.',act:{l:'New invoice',edit:1,fn:()=>invForm(vid)}}:{title:'No invoices in this period',body:'Choose another month or year, or enter one.',act:{l:'New invoice',edit:1,fn:()=>invForm(vid)}}};
  if(V){v.back=()=>{S.vendor=null;S.tab=null};v.backLabel='Vendors';v.note=`${V.cat} · ${V.terms?'pay within '+V.terms+' days':'paid on delivery'} · usually by ${V.method.toLowerCase()}.`}
  if(tab==='Open')list=open.slice().sort((a,b)=>a.due<b.due?-1:1);else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];list=list.filter(o=>inP(o.date)).reverse()}
  v.rows=list.map(o=>({c:[o.no,vend(o.vendor).name,fd(o.date),fd(o.due),$m(o.amt),invStatus(o)],insp:()=>({title:`${o.no} · ${vend(o.vendor).name}`,
@@ -727,7 +727,7 @@ const VIEWS={
    v.cols=[['Date'],['Invoice'],['Tank'],N('Gallons'),N('Cost per gallon'),N('Amount'),['Status']];
    v.rows=l.map(x=>{const o=INV[x.inv];return{c:[fd(x.date),o.no,x.tank,nf(x.gal),'$'+x.cost.toFixed(3),$m(x.gal*x.cost),invStatus(o)],insp:()=>({title:`${x.tank} load · ${fd(x.date)}`,pairs:[['Invoice',o.no],['Gallons',nf(x.gal)],['Cost per gallon','$'+x.cost.toFixed(3)],['Amount',$m(x.gal*x.cost)],['Status',invStatus(o)]],acts:o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:[{l:'Open invoice',fn:()=>{go('invoices');S.tab='All';S.q=o.no;S.P={...S.P,mode:'Month',key:o.date.slice(0,7)}}}]})}});
    v.stats=[[String(l.length),'Deliveries'],[nf(l.reduce((s,x)=>s+x.gal,0))+' gal','Delivered'],[$m(l.reduce((s,x)=>s+x.gal*x.cost,0)),'Cost']];
-   v.acts=[{l:'New delivery',pri:1,edit:1,fn:delivForm}];v.note='Each delivery is a line on a Sunoco invoice. A load entered from the driver’s ticket shows No invoice until the invoice is entered.';v.emptyText='No deliveries in this period.'}
+   v.acts=[{l:'New delivery',pri:1,edit:1,fn:delivForm}];v.note='Each delivery is a line on a Sunoco invoice. A load entered from the driver’s ticket shows No invoice until the invoice is entered.';v.empty={title:'No deliveries in this period',body:'Choose another month or year, or enter a load.',act:{l:'New delivery',edit:1,fn:delivForm}}}
   return v},
  lottery(){useModes(['Month','Year','All']);const g=groups(),all=agg(g.flatMap(x=>x.days));
   return{title:'Lottery',modes:['Month','Year','All'],stats:[[$m(all.lot),'Sales'],[$m(all.payout),'Paid out'],[$m(all.lot-all.payout),'Net']],
@@ -751,7 +751,7 @@ const VIEWS={
   if(tab==='Accounts'){v.cols=[['Account'],N('Current'),N('1 to 30 days'),N('31 to 60'),N('Over 60'),N('Balance'),N('Limit'),['Status']];
    v.rows=ACCTS.map((a,i)=>{const L=Ls[i];return{c:[a.name,...L.age.map($m),$m(L.bal),$m(a.limit),L.status],on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q=''}}});v.note='Click an account for its ledger, open charges and statement.'}
   else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];v.cols=[['Date'],['Account'],['Type'],['Reference'],['Detail'],N('Amount')];
-   v.menu=1;v.rows=POST.filter(p=>inP(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).map(p=>({c:[fd(p.date),acct(p.acct).name,p.kind,p.ref,p.memo,$m(p.amt)],insp:()=>postRow(p,ledger(p.acct))}));v.emptyText='No activity in this period.'}
+   v.menu=1;v.rows=POST.filter(p=>inP(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id).map(p=>({c:[fd(p.date),acct(p.acct).name,p.kind,p.ref,p.memo,$m(p.amt)],insp:()=>postRow(p,ledger(p.acct))}));v.empty={title:'No activity in this period',body:'Charges, payments and credits show here when they are entered.',act:{l:'New charge',edit:1,fn:()=>chargeForm(null)}}}
   return v},
  deposits(){useModes(['Month','Year','All']);const ds=DATES.filter(inP).reverse(),st=d=>{const x=DAYS[d];return x.counted==null?'To count':x.bank.cleared?'Cleared':x.bank.taken?'Deposited':'In bag'};
   const wait=DATES.filter(d=>DAYS[d].counted!=null&&!DAYS[d].bank.taken),unc=DATES.filter(d=>DAYS[d].bank.taken&&!DAYS[d].bank.cleared);
@@ -768,9 +768,9 @@ const VIEWS={
  invoices(){return invView(null)},
  review(){const l=issues();return{title:'Review',stats:[[String(l.length),l.length===1?'Figure to review':'Figures to review'],[String(new Set(l.map(i=>i.date.slice(0,7))).size),'Months affected'],[String(LOG.length),'Changes logged']],
   cols:[['Date'],['Area'],['What does not agree'],N('Amount')],rows:l.map(i=>({c:[fd(i.date),i.area,i.what,i.amt],insp:()=>({title:i.what,pairs:[['Date',fdl(i.date)],['Area',i.area],['Amount',i.amt]],text:[['What happened',i.story||''],['What to do',i.how||'']],acts:[{l:'Go to it',pri:1,fn:i.go}]})})),
-  emptyText:'Nothing to review. Every figure agrees.',note:'A line clears by itself once the figures agree again. Nothing is erased: the first figure is kept beside each correction, and every change is in the change log.'}},
+  empty:{title:'Nothing to review',body:'Every figure agrees. Corrections you made are in the change log.',act:{l:'Open change log',fn:()=>go('log')}},note:'A line clears by itself once the figures agree again. Nothing is erased: the first figure is kept beside each correction, and every change is in the change log.'}},
  custom:customView,
- log(){return{title:'Change log',wrap:1,cols:[['When'],['What changed']],rows:LOG.map(e=>({c:[new Date(e.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),e.m]})),emptyText:'No changes yet. Every entry you save is listed here.',note:'Newest first. Nothing is erased: a correction is a new entry.'}}
+ log(){return{title:'Change log',wrap:1,cols:[['When'],['What changed']],rows:LOG.map(e=>({c:[new Date(e.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),e.m]})),empty:{title:'No changes yet',body:'Every entry you save is listed here, newest first.',act:{l:'Open today',fn:()=>go('today')}},note:'Newest first. Nothing is erased: a correction is a new entry.'}}
 };
 
 /* ============ sorting: Carbon's sortable header cells, sorted here in the data so every page of rows is in order ============ */
@@ -817,6 +817,10 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
    <cds-table-body id="tb"></cds-table-body></cds-table></div><div id="after"></div></div><div id="notes"></div>`;
  $('body').innerHTML=`<div class="pane">${b}</div>`;
  drawRows(v);drawCharts()}
+// Carbon's empty state: title, one line of body text, one action, left aligned. A search with no match offers to clear it.
+function emptyState(v,view){const e=S.q?{title:'No results',body:`Nothing matches “${S.q}”. Check the spelling or search for something else.`,act:{l:'Clear search',fn:()=>{S.q='';S.sel=-1}}}:v.empty||{title:'Nothing here yet',body:'Entries show here once they are made.'};
+ const a=e.act&&!(e.act.edit&&view)?`<cds-button kind="tertiary" size="md" ${on(e.act.fn)}>${esc(e.act.l)}</cds-button>`:'';
+ return`<div class="es"><h3>${esc(e.title)}</h3><p>${esc(e.body)}</p>${a}</div>`}
 // Carbon: fewer than three actions show as buttons (in the side panel here); three or more go in an overflow menu at the end of the row.
 function rowMenu(r,view){const acts=(r.insp&&r.insp().acts)||[];if(acts.length<3)return'<cds-table-cell class="ofm"></cds-table-cell>';
  const K=window.CarbonKit,icn=K?K.icon('overflow-menu--vertical',16,'icon').replace('<svg ','<svg class="cds--overflow-menu__icon" '):'';
@@ -829,7 +833,7 @@ function drawRows(v){const ip=$('insp'),view=ro();let s=null;
   rows=sortRows(v,rows);
   const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
   $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>`}).join('');
-  $('after').innerHTML=(rows.length?'':`<div class="empty">${S.q?`Nothing matches “${esc(S.q)}”.`:v.emptyText||'Nothing here yet.'}</div>`)+
+  $('after').innerHTML=(rows.length?'':emptyState(v,view))+
    (total>25&&!v.plain?`<cds-pagination id="pg" page="${S.page+1}" page-size="${PS}" total-items="${total}" size="md">${[25,50,100].map(n=>`<cds-select-item value="${n}">${n}</cds-select-item>`).join('')}</cds-pagination>`:'');
   $('notes').innerHTML=(S.q?`<p class="hint">${nf(total)} result${total===1?'':'s'} for “${esc(S.q)}”.</p>`:'')+(v.note?`<p class="hint">${esc(v.note)}</p>`:'');
   s=S.sel>=0&&v.rows[S.sel]&&v.rows[S.sel].insp?v.rows[S.sel].insp():null}

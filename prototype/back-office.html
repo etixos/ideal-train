@@ -123,9 +123,9 @@ cds-table-cell.ofm,cds-table-header-cell.ofm{width:48px;padding:0}
 .pairs dd cds-shape-indicator{justify-content:flex-end}
 .lines{display:flex;flex-direction:column;margin-top:16px}
 .lines h3{font-size:14px;font-weight:600;padding-bottom:8px;border-bottom:1px solid var(--line-01)}
-.subt{display:grid;grid-template-columns:repeat(4,minmax(96px,160px));font-variant-numeric:tabular-nums}
-.subr{display:contents}.subr span{padding:8px 16px 8px 0;border-bottom:1px solid var(--line-01)}.subr span:not(:first-child){text-align:right}.subr:last-child span{border-bottom:0}
-.subh span{color:var(--text-2);font-size:12px}
+.invg{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:24px 32px;align-items:start}
+@media(max-width:860px){.invg{grid-template-columns:minmax(0,1fr)}}
+.kv.wrapv span:first-child{flex:1;min-width:0}.kv.wrapv span:last-child{color:var(--text-2);white-space:nowrap;align-self:flex-start;padding-top:6px}
 .ln{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--line-01);font-variant-numeric:tabular-nums}
 .ln span:first-child{min-width:0;overflow-wrap:anywhere}
 .lines p{padding-top:8px;color:var(--text-2);line-height:20px}
@@ -408,7 +408,7 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
   TANKS.forEach(k=>{const r=x.read[k.id];if(r==null)return;const df=r-book(d,k.id);if(Math.abs(df)>60)put(`tank:${d}:${k.id}`,d,'Fuel',`${k.id} tank reading is off`,(df>0?'+':'−')+nf(Math.abs(df))+' gal',()=>{go('fuel');S.D=d},{story:`The ${k.id} tank should have held ${nf(book(d,k.id))} gallons on ${fd(d)} and the reading says ${nf(r)}.`,how:'Check the reading against the gauge print, then the delivery and the gallons sold for that day.'})})});
  INV.forEach(o=>{const v=vend(o.vendor).name;
   if(o.pending)put('deliv:'+o.id,o.date,'Fuel','Delivery has no invoice yet',$m(o.amt),()=>{go('fuel');S.tab='Deliveries';S.P={...S.P,mode:'Month',key:o.date.slice(0,7)}},{story:`The ${fd(o.date)} delivery was entered from the driver’s ticket.`,how:'When the invoice arrives, open the delivery and choose Enter invoice.'});
-  if(o.flag)put('flag:inv:'+o.id,o.date,'Invoices',`${v} invoice does not match the delivery`,$m(o.amt),()=>{go('invoices');S.tab='Open';S.q=o.no},{story:`${v} invoice ${o.no} is marked for a second look.`,how:'Open the invoice and choose Correct amount.'})});
+  if(o.flag)put('flag:inv:'+o.id,o.date,'Invoices',`${v} invoice does not match the delivery`,$m(o.amt),()=>openInv(o,'invoices'),{story:`${v} invoice ${o.no} is marked for a second look.`,how:'Open the invoice and choose Correct amount.'})});
  const seen={};POST.forEach(p=>{const L=ledger(p.acct),a=acct(p.acct),to=()=>{openAcct(p.acct);S.P={...S.P,mode:'Month',key:p.date.slice(0,7)}};if(L.dead.has(p.id))return;
   if(p.kind==='Payment'&&p.ref){const k=p.acct+'|'+p.date+'|'+p.ref+'|'+p.amt;if(seen[k])put('dup:'+p.id,p.date,'Receivables',`Payment entered twice, ${a.name}`,$m(-p.amt),to,{acct:a.id,story:`${p.ref} for ${$m(-p.amt)} appears twice on ${fd(p.date)}.`,how:'Open the second one and choose Reverse.'});seen[k]=1}
   if(p.flag==='wrong')put('flag:post:'+p.id,p.date,'Receivables',`Charge is on the wrong account, ${a.name}`,$m(p.amt),to,{acct:a.id,how:'Open the charge and choose Move.'});
@@ -473,7 +473,8 @@ function groups(){const ds=DATES.filter(inP),m=S.P.mode,len=m==='Month'||(m==='R
  ds.forEach(d=>{const k=d.slice(0,len);if(!map.has(k))map.set(k,[]);map.get(k).push(d)});
  return[...map].map(([k,days])=>({k,days,label:len===10?fdl(k):len===7?fm(k):k})).reverse()}
 function drill(k){S.sel=-1;if(k.length===4)S.P={...S.P,mode:'Year',key:k+(k===TODAY.slice(0,4)?TODAY.slice(4,7):'-12')};else S.P={...S.P,mode:'Month',key:k}}
-function go(id){if(!VIEWS[id])id='today';if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
+function go(id){if(!VIEWS[id])id='today';if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,inv:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
+function openInv(o,view){if(view)go(view);S.inv=o.id;S.sel=-1}
 function openDay(d){go('daily-reports');S.day=d;S.P={...S.P,mode:'Month',key:d.slice(0,7)}}
 function openAcct(id){go('receivables');S.acct=id}
 function openRcpt(d){go('transactions');S.D=d}
@@ -516,7 +517,7 @@ function submitForm(){if(!FORM||FORM.ro)return;const v={},bad=FORM.fields.filter
  FORM.fields.forEach(x=>{const raw=fieldValue(x);v[x.k]=x.type==='number'?(raw===''?null:parseFloat(raw)):raw});
  const msg=FORM.save(v);
  if(typeof msg==='string'&&msg[0]==='!'){$('err').innerHTML=`<cds-inline-notification class="inl" kind="error" low-contrast hide-close-button title="${esc(msg.slice(1))}"></cds-inline-notification>`;return}
- closeForm();S.sel=-1;render();if(msg!==null)toast(msg||'Saved.')}
+ closeForm();S.sel=-1;if(msg!==null)toast(msg||'Saved.');render()}
 document.addEventListener('focusout',e=>{if(!FORM||FORM.ro||!e.target.closest)return;const el=e.target.closest('#sheet [id^="f_"]');if(!el)return;const x=FORM.fields.find(y=>'f_'+y.k===el.id);if(x)markField(x)});
 const F=(k,label,type,val,x)=>Object.assign({k,label,type,val},x||{});
 
@@ -718,7 +719,7 @@ function daySheet(d){const x=DAYS[d],t=T(d),st=dstat(d),al=issues().filter(i=>i.
    <div class="box"><h3>Where the money went</h3>${kv('Total sales',$m(t.total),null,'tot')}${fig(d,'cards','Cards',$m(-x.cards))}${fig(d,'loyalty','Tobacco loyalty',$m(-x.loyalty))}${kv('House charges',$m(-t.house),()=>openRcpt(d))}${kv('Lottery payouts',$m(-t.payout))}${kv('Paid out from the register',$m(-t.out))}${fig(d,'driveOff','Drive-offs',$m(-x.driveOff))}${kv('Account payments received','+'+$m(t.pay),()=>openRcpt(d))}
     ${kv('Expected deposit',$m(t.expected),null,'tot')}<button type="button" class="kv fig" ${on(()=>dayForm(d,'count'))}><span>Counted</span><span>${$m(t.counted)}</span></button>${kv('Over / short',sg(t.os),null,'tot')}</div>
    <div class="box"><h3>Paid out from the register<cds-button kind="ghost" size="sm" ${ro()?'disabled':on(()=>payoutForm(d))}>New</cds-button></h3>
-    ${pays.map(o=>kv(`${vend(o.vendor).name} · ${o.no}`,$m(o.amt),()=>{go('invoices');S.tab='All';S.q=o.no;S.P={...S.P,mode:'Month',key:o.date.slice(0,7)}})).join('')}
+    ${pays.map(o=>kv(`${vend(o.vendor).name} · ${o.no}`,$m(o.amt),()=>openInv(o,'invoices'))).join('')}
     ${outs.map(p=>`<button type="button" class="kv fig" ${on(()=>payoutForm(d,p))}><span>${esc(p.type)} · ${esc(p.who)}${p.note?`<small>${esc(p.note)}</small>`:''}</span><span>${$m(p.amt)}</span></button>`).join('')}
     ${pays.length+outs.length?'':'<div class="kv"><span>Nothing was paid out.</span><span></span></div>'}</div>
   </div>
@@ -745,10 +746,28 @@ function invView(vid){const tab=useTab(['Open','All']),V=vid&&vend(vid);let list
   acts:(V?[{l:'Edit vendor',edit:1,fn:()=>vendForm(V)}]:[]).concat([{l:'New invoice',pri:1,edit:1,fn:()=>invForm(vid)}]),empty:tab==='Open'?{title:'No open invoices',body:'Every invoice here is paid.',act:{l:'New invoice',edit:1,fn:()=>invForm(vid)}}:{title:'No invoices in this period',body:'Choose another month or year, or enter one.',act:{l:'New invoice',edit:1,fn:()=>invForm(vid)}}};
  if(V){v.back=()=>{S.vendor=null;S.tab=null};v.backLabel='Vendors';v.note=`${V.cat} · ${V.terms?'pay within '+V.terms+' days':'paid on delivery'} · usually by ${V.method.toLowerCase()}.`}
  if(tab==='Open')list=open.slice().sort((a,b)=>a.due<b.due?-1:1);else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];list=list.filter(o=>inP(o.date)).reverse()}
- v.rows=list.map(o=>({c:[o.no,vend(o.vendor).name,fd(o.date),fd(o.due),$m(o.amt),invStatus(o)],insp:()=>({title:`${o.no} · ${vend(o.vendor).name}`,
-  pairs:[['Dated',fdl(o.date)],['Due',fdl(o.due)],['Amount',$m(o.amt)]].concat(o.src!=null?[['First billed',$m(o.src)],['Reason',o.why]]:[]).concat([['Status',invStatus(o)]]).concat(o.paid?[['Paid on',fd(o.paid.date)],['Paid by',o.paid.method+(o.paid.ref?' · '+o.paid.ref:'')]]:[]),
-  lines:o.lines.map(l=>[l[0],$m(l[1])]),acts:o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:o.paid?[{l:'Mark unpaid',edit:1,fn:()=>{o.paid=null;S.sel=-1;toast(`Marked ${vend(o.vendor).name} invoice ${o.no} unpaid.`)}},{l:'Edit payment',edit:1,fn:()=>payInvForm(o)}]:[{l:'Correct amount',edit:1,fn:()=>invAmtForm(o)},{l:'Pay',pri:1,edit:1,fn:()=>payInvForm(o)}]})}));
+ v.rows=list.map(o=>({c:[o.no,vend(o.vendor).name,fd(o.date),fd(o.due),$m(o.amt),invStatus(o)],on:()=>{S.inv=o.id;S.sel=-1}}));v.note=(v.note?v.note+' ':'')+'Click an invoice to open it.';
  return v}
+// One invoice, one page. Fuel deliveries, the invoice list and a vendor's list all open this.
+function invPage(o){const V=vend(o.vendor),dl=DELIV.filter(x=>x.inv===o.id),fuel=dl.length>0,gal=dl.reduce((s,x)=>s+x.gal,0),d=o.date,x=DAYS[d];
+ const al=issues().filter(i=>i.key==='deliv:'+o.id||i.key==='flag:inv:'+o.id),hist=o.no&&o.no!=='—'?LOG.filter(e=>e.m.includes(o.no)):[];
+ const heads=fuel?['Tank','Gallons','Cost per gallon','Amount']:['Item','Amount'];
+ const rows=fuel?dl.map((t,i)=>[t.tank,nf(t.gal),'$'+t.cost.toFixed(3),$m(o.lines[i]?o.lines[i][1]:t.gal*t.cost)]).concat(o.lines.slice(dl.length).map(l=>[l[0],'','',$m(l[1])])):o.lines.map(l=>[l[0],$m(l[1])]);
+ const total=fuel?['Total',nf(gal),'',$m(o.amt)]:['Total',$m(o.amt)],cell=(c,j,h)=>`<cds-table-${h?'header-':''}cell class="${j?'num':''}">${esc(c)}</cds-table-${h?'header-':''}cell>`;
+ const when=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ const html=`${al.map(alertHtml).join('')}<div class="stats">${[[$m(o.amt),'Amount']].concat(fuel?[[nf(gal)+' gal','Delivered']]:[]).concat([[o.paid?$m(0):$m(o.amt),'Still owed'],[fd(o.due),'Due']]).map(t=>`<cds-tile class="stat"><span>${t[1]}</span><b>${t[0]}</b></cds-tile>`).join('')}</div>
+ <div class="invg"><div class="stack">
+   <div class="tw"><cds-table size="md" aria-label="Invoice lines"><cds-table-head><cds-table-header-row>${heads.map((h,j)=>cell(h,j,1)).join('')}</cds-table-header-row></cds-table-head>
+    <cds-table-body>${rows.map(r=>`<cds-table-row>${r.map((c,j)=>cell(c,j)).join('')}</cds-table-row>`).join('')}<cds-table-row class="tot">${total.map((c,j)=>cell(c,j)).join('')}</cds-table-row></cds-table-body></cds-table></div>
+   <div class="box"><h3>Changes</h3>${hist.map(e=>`<div class="kv wrapv"><span>${esc(e.m)}</span><span>${when(e.t)}</span></div>`).join('')||`<div class="kv"><span>${o.pending?'Entered from the driver’s ticket. The invoice has not been entered yet.':'No changes since it was entered.'}</span><span></span></div>`}</div>
+  </div><div class="stack">
+   <div class="box"><h3>Invoice</h3>${kv('Vendor',V.name,()=>{go('vendors');S.vendor=V.id})}${kv('Number',o.pending?'Not entered yet':o.no)}${kv(fuel?'Delivered':'Dated',fdl(o.date))}${kv('Due',fdl(o.due))}${kv('Terms',V.terms?V.terms+' days':'On delivery')}${o.src!=null?kv('First billed',$m(o.src))+kv('Reason',o.why||'—'):''}</div>
+   <div class="box"><h3>Payment</h3>${o.paid?kv('Paid on',fdl(o.paid.date),o.paid.method==='Register cash'?()=>openDay(o.paid.date):null)+kv('Paid by',o.paid.method)+(o.paid.ref?kv('Check or reference',o.paid.ref):''):`<div class="kv"><span>${o.pending?'Waiting for the invoice.':'Not paid yet.'}</span><span></span></div>`}</div>
+   ${fuel&&x?`<div class="box"><h3>Tanks that day</h3>${dl.map(t=>{const r=x.read[t.tank];return kv(t.tank,r==null?'No reading':`${nf(r)} gal, ${(r-book(d,t.tank)>=0?'+':'−')+nf(Math.abs(r-book(d,t.tank)))} against the book`)}).join('')}${kv('Tank readings',fd(d),()=>{go('fuel');S.D=d})}</div>`:''}
+  </div></div>`;
+ const back=()=>{S.inv=null},crumbs=S.cur==='fuel'?[['Fuel',()=>{S.inv=null;S.tab=null}],['Deliveries',back]]:S.cur==='vendors'?[['Vendors',()=>{S.inv=null;S.vendor=null;S.tab=null}],[V.name,back]]:[['Invoices',back]];
+ return{title:o.pending?`${V.name} delivery · ${fd(o.date)}`:`${V.name} · ${o.no}`,crumbs,pillTitle:invStatus(o),html,
+  acts:o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:o.paid?[{l:'Mark unpaid',edit:1,fn:()=>{o.paid=null;toast(`Marked ${V.name} invoice ${o.no} unpaid.`)}},{l:'Edit payment',edit:1,fn:()=>payInvForm(o)}]:[{l:'Correct amount',edit:1,fn:()=>invAmtForm(o)},{l:'Pay',pri:1,edit:1,fn:()=>payInvForm(o)}]}}
 function customView(){useModes(['Month','Year','All','Range']);const days=DATES.filter(inP),[a,b]=pRange();let cols,rows=[],ch='';
  const subjects=['Sales by department','Sales by item','Stock on hand','Fuel by grade','Lottery','Over / short','Receivables by account','Purchases by vendor','Paid out from the register'];
  if(S.subj==='Sales by department'){const sum={};let tot=0,mt=0;days.forEach(d=>DEPTS.forEach(([n])=>{sum[n]=(sum[n]||0)+DAYS[d].depts[n]}));DEPTS.forEach(([n])=>{tot+=sum[n]||0;mt+=(sum[n]||0)*deptMargin(n)});
@@ -801,12 +820,10 @@ const VIEWS={
   else{useModes(['Month','Year','All']);v.modes=['Month','Year','All'];
    // One row is one delivery: one truck and one invoice. The tanks it filled are the detail under the row.
    const by=new Map();DELIV.forEach(x=>{if(!inP(x.date))return;if(!by.has(x.inv))by.set(x.inv,[]);by.get(x.inv).push(x)});const l=[...by.entries()].reverse(),gal=t=>t.reduce((s,x)=>s+x.gal,0);
-   v.expand=1;v.cols=[['Date'],['Invoice'],['Tanks'],N('Gallons'),N('Amount'),['Status']];
-   v.rows=l.map(([id,t])=>{const o=INV[id],tl=t.map(x=>[x.tank,nf(x.gal),'$'+x.cost.toFixed(3),$m(x.gal*x.cost)]);return{key:'d'+id,c:[fd(o.date),o.no,t.map(x=>x.tank).join(', '),nf(gal(t)),$m(o.amt),invStatus(o)],
-    sub:`<div class="subt" role="table" aria-label="Tanks filled"><div class="subr subh" role="row">${['Tank','Gallons','Cost per gallon','Amount'].map(h=>`<span role="columnheader">${h}</span>`).join('')}</div>${tl.map(r=>`<div class="subr" role="row">${r.map(c=>`<span role="cell">${esc(c)}</span>`).join('')}</div>`).join('')}</div>`,
-    insp:()=>({title:`Delivery · ${fd(o.date)}`,pairs:[['Invoice',o.no],['Gallons',nf(gal(t))],['Amount',$m(o.amt)],['Status',invStatus(o)]],linesTitle:'Tanks filled',lines:tl.map(r=>[`${r[0]} · ${r[1]} gal at ${r[2]}`,r[3]]),acts:o.pending?[{l:'Enter invoice',pri:1,edit:1,fn:()=>enterInvForm(o)}]:[{l:'Open invoice',fn:()=>{go('invoices');S.tab='All';S.q=o.no;S.P={...S.P,mode:'Month',key:o.date.slice(0,7)}}}]})}});
+   v.cols=[['Date'],['Invoice'],...TANKS.map(t=>N(t.id)),N('Gallons'),N('Amount'),['Status']];
+   v.rows=l.map(([id,t])=>{const o=INV[id];return{c:[fd(o.date),o.no,...TANKS.map(k=>{const g=t.filter(x=>x.tank===k.id).reduce((s,x)=>s+x.gal,0);return g?nf(g):'—'}),nf(gal(t)),$m(o.amt),invStatus(o)],on:()=>{S.inv=id;S.sel=-1}}});
    v.stats=[[String(l.length),'Deliveries'],[nf(l.reduce((s,x)=>s+gal(x[1]),0))+' gal','Delivered'],[$m(l.reduce((s,x)=>s+INV[x[0]].amt,0)),'Cost']];
-   v.acts=[{l:'New delivery',pri:1,edit:1,fn:delivForm}];v.note='Open a row to see the tanks it filled. A load entered from the driver’s ticket shows No invoice until the invoice is entered.';v.empty={title:'No deliveries in this period',body:'Choose another month or year, or enter a load.',act:{l:'New delivery',edit:1,fn:delivForm}}}
+   v.acts=[{l:'New delivery',pri:1,edit:1,fn:delivForm}];v.note='Click a delivery to open its invoice. A load entered from the driver’s ticket shows No invoice until the invoice is entered.';v.empty={title:'No deliveries in this period',body:'Choose another month or year, or enter a load.',act:{l:'New delivery',edit:1,fn:delivForm}}}
   return v},
  lottery(){useModes(['Month','Year','All']);const g=groups(),all=agg(g.flatMap(x=>x.days));
   return{title:'Lottery',modes:['Month','Year','All'],stats:[[$m(all.lot),'Sales'],[$m(all.payout),'Paid out'],[$m(all.lot-all.payout),'Net']],
@@ -880,7 +897,7 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  const btn=(a,size,slot)=>`<cds-button ${slot?`slot="${slot}"`:''} kind="${a.pri?'primary':'ghost'}" size="${size||'lg'}" ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`;
  const step=(label,fn,a,b)=>`<span class="step"><cds-button kind="ghost" size="sm" tooltip-text="${a}" ${on(()=>fn(-1))}>${ic('chevron--left','icon')}</cds-button><b>${label}</b><cds-button kind="ghost" size="sm" tooltip-text="${b}" ${on(()=>fn(1))}>${ic('chevron--right','icon')}</cds-button></span>`;
  const dp=(id,label,val)=>`<cds-date-picker id="${id}" date-format="m/d/Y" value="${val}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${label}" placeholder="mm/dd/yyyy" size="sm"></cds-date-picker-input></cds-date-picker>`;
- $('bar').innerHTML=(v.back?`<cds-breadcrumb no-trailing-slash><cds-breadcrumb-item><cds-breadcrumb-link href="#${S.cur}" ${on(v.back)}>${v.backLabel}</cds-breadcrumb-link></cds-breadcrumb-item><cds-breadcrumb-item>${esc(v.title)}</cds-breadcrumb-item></cds-breadcrumb>`:'')
+ $('bar').innerHTML=(v.back||v.crumbs?`<cds-breadcrumb no-trailing-slash>${(v.crumbs||[[v.backLabel,v.back]]).map(c=>`<cds-breadcrumb-item><cds-breadcrumb-link href="#${S.cur}" ${on(c[1])}>${esc(c[0])}</cds-breadcrumb-link></cds-breadcrumb-item>`).join('')}<cds-breadcrumb-item>${esc(v.title)}</cds-breadcrumb-item></cds-breadcrumb>`:'')
   +`<div class="ttl"><h1>${esc(v.title)}</h1>${v.sub?`<span class="hint">${v.sub}</span>`:''}${v.pillTitle?pill(v.pillTitle):''}${view?'<cds-tag type="cool-gray" size="md">View only</cds-tag>':''}</div>`
   +(v.tabs?`<cds-tabs value="${esc(S.tab)}">${v.tabs.map(t=>`<cds-tab value="${esc(t)}" ${on(()=>{S.tab=t;S.sel=-1;S.q=''})}>${t}</cds-tab>`).join('')}</cds-tabs>`:'');
  let c='';
@@ -892,7 +909,7 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  let b=(REAL?`<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Real figures, copied from Reports on ${esc(fdl(META.real.copiedAt.slice(0,10)))}." subtitle="Changes here do not reach Reports."></cds-inline-notification>`:'')+(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
  if(v.rows)b+=(v.stats?`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`:'')+(v.chart||'')+
    `<div class="dt"><div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${acts}</div>
-   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"${v.expand?' expandable':''}><cds-table-head><cds-table-header-row${v.expand?' expandable':''}>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}${v.menu?'<cds-table-header-cell class="ofm"><span class="vh">Actions</span></cds-table-header-cell>':''}</cds-table-header-row></cds-table-head>
+   <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}${v.menu?'<cds-table-header-cell class="ofm"><span class="vh">Actions</span></cds-table-header-cell>':''}</cds-table-header-row></cds-table-head>
    <cds-table-body id="tb"></cds-table-body></cds-table></div><div id="after"></div></div><div id="notes"></div>`;
  $('body').innerHTML=`<div class="pane">${b}</div>`;
  drawRows(v);drawCharts()}
@@ -905,14 +922,12 @@ function rowMenu(r,view){const acts=(r.insp&&r.insp().acts)||[];if(acts.length<3
  const K=window.CarbonKit,icn=K?K.icon('overflow-menu--vertical',16,'icon').replace('<svg ','<svg class="cds--overflow-menu__icon" '):'';
  return`<cds-table-cell class="ofm"><cds-overflow-menu enable-v12-overflowmenu data-table size="md" menu-alignment="bottom-end">${icn}<span slot="tooltip-content">Actions</span><cds-menu>${acts.map(a=>`<cds-menu-item label="${esc(a.l)}" ${a.edit&&view?'disabled':on(a.fn)}></cds-menu-item>`).join('')}</cds-menu></cds-overflow-menu></cds-table-cell>`}
 // The table's rows, pager and notes are drawn on their own, so typing in search does not rebuild the page.
-// Which expandable rows are open, by row key, so a redraw keeps them open.
-const OPEN=new Set();
-document.addEventListener('cds-table-row-expando-toggled',e=>{const k=e.target.dataset&&e.target.dataset.x;if(k==null)return;if(e.detail&&e.detail.expanded)OPEN.add(k);else OPEN.delete(k)});
+['fuel','invoices','vendors'].forEach(k=>{const f=VIEWS[k];VIEWS[k]=()=>S.inv!=null&&INV[S.inv]?invPage(INV[S.inv]):f()});
 function drawRows(v){const ip=$('insp'),view=ro();let s=null;
  if(v.rows){const q=S.q.toLowerCase();let rows=v.rows.map((r,i)=>[r,i]).filter(([r])=>!q||r.c.join(' ').toLowerCase().includes(q));
   rows=sortRows(v,rows);
   const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
-  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${r.sub?`expandable data-x="${esc(r.key)}"${OPEN.has(r.key)?' expanded':''}`:''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>${r.sub?`<cds-table-expanded-row colspan="${v.cols.length+1}"${OPEN.has(r.key)?' expanded':''}>${r.sub}</cds-table-expanded-row>`:''}`}).join('');
+  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>`}).join('');
   $('after').innerHTML=(rows.length?'':emptyState(v,view))+
    (total>25&&!v.plain?`<cds-pagination id="pg" page="${S.page+1}" page-size="${PS}" total-items="${total}" size="md">${[25,50,100].map(n=>`<cds-select-item value="${n}">${n}</cds-select-item>`).join('')}</cds-pagination>`:'');
   $('notes').innerHTML=(S.q?`<p class="hint">${nf(total)} result${total===1?'':'s'} for “${esc(S.q)}”.</p>`:'')+(v.note?`<p class="hint">${esc(v.note)}</p>`:'');
@@ -922,7 +937,6 @@ function drawRows(v){const ip=$('insp'),view=ro();let s=null;
  else if(ip.open)ip.open=false}
 
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
- const t0=e.composedPath&&e.composedPath()[0];if(t0&&t0.closest&&t0.closest('.cds--table-expand__button'))return;
  if(t.closest('[data-close]'))return closeForm();
  if(t.closest('#fsave'))return submitForm();
  if(t.closest('#imgo'))return doImport();

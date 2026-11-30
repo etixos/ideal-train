@@ -18,6 +18,7 @@ import '@carbon/web-components/es/components/date-picker/index.js';
 import '@carbon/web-components/es/components/notification/index.js';
 import '@carbon/web-components/es/components/search/index.js';
 import '@carbon/web-components/es/components/side-panel/index.js';
+import '@carbon/web-components/es/components/tearsheet/index.js';
 import '@carbon/web-components/es/components/contained-list/index.js';
 import '@carbon/web-components/es/components/layer/index.js';
 import '@carbon/web-components/es/components/shape-indicator/index.js';

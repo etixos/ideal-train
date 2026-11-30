@@ -96,6 +96,8 @@ cds-contained-list-item cds-shape-indicator{color:var(--text)}
 .ff{display:grid;gap:16px}
 .ff cds-date-picker{display:block}
 .mnote{color:var(--text-2);line-height:20px}
+.tsmain{padding:24px 32px}.ff.ts{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));max-width:720px}
+.tssum{padding:24px 16px}.tssum h3{font-size:14px;font-weight:600;margin:0 0 8px}.tssum h3:not(:first-child){margin-top:24px}.tssum .pairs{margin-bottom:16px;grid-template-columns:minmax(0,1fr) auto}.tssum .pairs dd{white-space:nowrap;overflow-wrap:normal;padding-left:16px}.pairs .tot{font-weight:600;color:var(--text)}
 .toasts{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px;z-index:5000;max-width:calc(100% - 32px)}
 
 @media (max-width:860px){
@@ -422,12 +424,20 @@ function field(x){const id='f_'+x.k,lab=esc(x.label)+(x.opt?' (optional)':'');
  if(x.type==='number')return`<cds-number-input id="${id}" label="${lab}" value="${esc(x.val??'')}" step="any" hide-steppers allow-empty></cds-number-input>`;
  return`<cds-text-input id="${id}" label="${lab}" value="${esc(x.val??'')}"></cds-text-input>`}
 // Carbon: up to five inputs go in a modal, more go in a side panel.
-function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
+// Carbon: a tearsheet when a modal would scroll or the task has steps; up to five inputs go in a modal, more in a side panel.
+function openForm(f){if(ro()&&!f.any)return;FORM=f;const h=$('sheet'),body=`<div class="fbody">${f.note&&!f.sheet?`<p class="mnote">${esc(f.note)}</p>`:''}<div class="ff${f.sheet?' ts':''}">${f.fields.map(field).join('')}</div><div id="err"></div></div>`;
+ if(f.sheet){h.innerHTML=`<cds-tearsheet id="ts" variant="wide" summary-content-width="22rem" prevent-close-on-click-outside aria-label="${esc(f.title)}"><cds-tearsheet-header><cds-tearsheet-header-content title="${esc(f.title)}">${f.label?`<label slot="label">${esc(f.label)}</label>`:''}${f.note?`<span slot="description">${esc(f.note)}</span>`:''}</cds-tearsheet-header-content></cds-tearsheet-header>
+  <cds-tearsheet-body><div slot="main-content" class="tsmain">${body}</div><cds-tearsheet-summary-content slot="summary-content"><div class="tssum" id="live"></div></cds-tearsheet-summary-content></cds-tearsheet-body><cds-tearsheet-footer></cds-tearsheet-footer></cds-tearsheet>`;
+  const el=h.firstElementChild;el.querySelector('cds-tearsheet-footer').actions=[{kind:'secondary',label:'Cancel',onClick:()=>closeForm()},{kind:'primary',label:f.ok||'Save',onClick:()=>submitForm()}];
+  liveForm();requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)});return}
  h.innerHTML=f.fields.length>5
   ?`<cds-side-panel id="fp" size="md" placement="right" title="${esc(f.title)}" include-overlay prevent-close-on-click-outside>${body}<cds-button slot="actions" kind="secondary" data-close="1">Cancel</cds-button><cds-button slot="actions" kind="primary" id="fsave">Save</cds-button></cds-side-panel>`
   :`<cds-modal id="fm" size="sm" prevent-close-on-click-outside><cds-modal-header><cds-modal-close-button></cds-modal-close-button><cds-modal-heading>${esc(f.title)}</cds-modal-heading></cds-modal-header><cds-modal-body>${body}</cds-modal-body><cds-modal-footer><cds-modal-footer-button kind="secondary" data-close="1">Cancel</cds-modal-footer-button><cds-modal-footer-button kind="primary" id="fsave">${esc(f.ok||'Save')}</cds-modal-footer-button></cds-modal-footer></cds-modal>`;
  const el=h.firstElementChild;requestAnimationFrame(()=>{el.open=true;setTimeout(()=>{const first=h.querySelector('.ff > *');if(FORM===f&&first&&first.focus)first.focus()},350)})}
 function closeForm(){FORM=null;IMPORT=null;$('sheet').innerHTML=''}
+// The figures as typed so far, with blanks and half-typed numbers counted as nothing. Used for the live summary.
+function draftVals(){const v={};FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=el?String(el.value??'').trim():'';v[x.k]=x.type==='number'?(parseFloat(raw)||0):raw});return v}
+function liveForm(){const el=$('live');if(FORM&&FORM.live&&el)el.innerHTML=FORM.live(draftVals())}
 function submitForm(){const v={};let bad='';
  FORM.fields.forEach(x=>{const el=$('f_'+x.k),raw=String(el.value??'').trim()||(x.type==='select'||x.type==='radio'?String(x.val||x.opts[0][0]):'');
   if(x.type==='number'){if(raw===''&&x.opt){v[x.k]=null;return}const n=parseFloat(raw);if(isNaN(n)||(!x.neg&&n<0))bad=bad||`Enter a number for ${x.label}.`;v[x.k]=n}
@@ -490,13 +500,19 @@ function invAmtForm(o){openForm({title:`Correct amount · ${o.no}`,note:`${vend(
  fields:[F('v','Correct amount','number',o.amt.toFixed(2)),F('why','Reason','text',o.why||'')],
  save(v){const nv=r2(v.v);if(Math.abs(nv-o.amt)<.005)return'!That is the amount already there.';const was=o.amt;if(o.src==null)o.src=o.amt;o.lines.push([nv<was?'Credit: '+v.why:'Added: '+v.why,r2(nv-was)]);o.amt=nv;o.why=v.why;delete o.flag;
   return`Corrected ${vend(o.vendor).name} invoice ${o.no} from ${$m(was)} to ${$m(nv)}. Reason: ${v.why}`}})}
-function enterInvForm(o){const dl=DELIV.find(x=>x.inv===o.id);openForm({title:'Enter invoice',note:`${dl.tank} load of ${fd(dl.date)}, entered from the driver’s ticket as ${nf(dl.gal)} gallons.`,
+function enterInvForm(o){const dl=DELIV.find(x=>x.inv===o.id),tc=dl.cost,ta=o.amt;openForm({title:'Enter invoice',label:`Sunoco · ${dl.tank} load · ${fd(dl.date)}`,sheet:1,note:`The load was entered from the driver’s ticket as ${nf(dl.gal)} gallons. Type what Sunoco’s invoice says; the tank and what is owed to vendors follow.`,
+ live(v){const g=v.gal||0,a=v.amt||0,c=g>0?a/g:0,dg=g-dl.gal;
+  return`<h3>Driver’s ticket</h3><dl class="pairs"><dt>Gallons</dt><dd>${nf(dl.gal)}</dd><dt>Cost per gallon</dt><dd>$${tc.toFixed(3)}</dd><dt>Amount</dt><dd>${$m(ta)}</dd></dl>
+   <h3>Invoice</h3><dl class="pairs"><dt>Net gallons</dt><dd>${nf(g)}</dd><dt>Cost per gallon</dt><dd>${g>0?'$'+c.toFixed(3):'—'}</dd><dt>Amount</dt><dd>${$m(a)}</dd><dt class="tot">Gallons against the ticket</dt><dd class="tot">${dg?(dg>0?'+':'−')+nf(Math.abs(dg)):'0'}</dd><dt class="tot">Amount against the ticket</dt><dd class="tot">${sg(r2(a-ta))}</dd></dl>`},
  fields:[F('no','Invoice number','text',''),F('gal','Net gallons','number',dl.gal),F('amt','Invoice total','number',o.amt.toFixed(2))],
  save(v){if(v.gal<=0||v.amt<=0)return'!Enter the gallons and the total from the invoice.';const was=dl.gal;dl.gal=v.gal;dl.cost=r3(v.amt/v.gal);o.no=v.no;o.amt=r2(v.amt);o.lines=[[`${dl.tank} · ${nf(v.gal)} gal @ $${dl.cost.toFixed(3)}`,o.amt]];delete o.pending;
   return`Entered Sunoco invoice ${v.no} for the ${fd(dl.date)} load: ${nf(v.gal)} gallons, ${$m(o.amt)}. The ticket said ${nf(was)} gallons, so the tank’s figures for that day changed.`}})}
 function dayForm(d,kind){const x=DAYS[d];
  if(kind==='count'){const c=x.count||{},bills=[[100,'$100 bills'],[50,'$50 bills'],[20,'$20 bills'],[10,'$10 bills'],[5,'$5 bills'],[1,'$1 bills']];
-  openForm({title:`Count deposit · ${fd(d)}`,note:`Expected ${$m(T(d).expected)}. Enter how many of each bill, then coins and checks in dollars.`,
+  const exp=T(d).expected;openForm({title:'Count deposit',label:fdl(d),sheet:1,note:'Enter how many of each bill, then coins and checks in dollars. The total and over / short follow as you type.',
+  live(v){const ln=bills.map(([k,l])=>[`${l} · ${nf(v['n'+k])}`,(v['n'+k]||0)*k]).concat([['Coins',v.coins||0],['Checks',v.checks||0]]),sum=r2(ln.reduce((s,x)=>s+x[1],0)),os=r2(sum-exp);
+   return`<h3>Running total</h3><dl class="pairs">${ln.map(x=>`<dt>${esc(x[0])}</dt><dd>${$m(x[1])}</dd>`).join('')}<dt class="tot">Counted</dt><dd class="tot">${$m(sum)}</dd><dt>Expected</dt><dd>${$m(exp)}</dd><dt class="tot">Over / short</dt><dd class="tot">${sg(os)}</dd></dl>
+    ${Math.abs(os)>=20?`<cds-inline-notification class="inl" kind="warning" low-contrast hide-close-button title="${os<0?'Short':'Over'} by ${esc($m(Math.abs(os)))}" subtitle="Count again before you save. Review lists the day if it stays."></cds-inline-notification>`:''}`},
   fields:bills.map(([k,l])=>F('n'+k,l,'number',c['n'+k]??'',{opt:1})).concat([F('coins','Coins, dollars','number',c.coins??'',{opt:1}),F('checks','Checks, dollars','number',c.checks??(T(d).pay?T(d).pay.toFixed(2):''),{opt:1})]),
   save(v){let sum=(v.coins||0)+(v.checks||0);bills.forEach(([k])=>sum+=(v['n'+k]||0)*k);x.count=v;x.counted=r2(sum);return`Counted ${$m(x.counted)} for ${fd(d)}. Over / short is ${sg(T(d).os)}, and the bag is in Bank deposits.`}})}}
 function readForm(d){const x=DAYS[d];openForm({title:`Tank readings · ${fd(d)}`,note:'Type the gallons from the gauge or stick. Leave one blank if it was not read.',
@@ -844,6 +860,8 @@ document.addEventListener('cds-date-picker-changed',e=>{const t=e.target,d=e.det
  const v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if(v<START||v>TODAY)return;
  if(t.id==='dd'){if(v===S.D)return;S.D=v;S.sel=-1}else{const k=t.id==='ra'?'a':'b';if(S.P[k]===v)return;S.P[k]=v;if(S.P.a>S.P.b)S.P[k==='a'?'b':'a']=v}render()});
 document.addEventListener('cds-modal-closed',()=>{if(FORM||IMPORT)closeForm()});
+document.addEventListener('cds-tearsheet-closed',()=>{if(FORM)closeForm()});
+['input','cds-number-input'].forEach(k=>document.addEventListener(k,e=>{if(FORM&&FORM.live&&e.target.closest&&e.target.closest('#sheet'))liveForm()}));
 document.addEventListener('cds-side-panel-closed',e=>{if(e.target.id==='insp'){if(S.sel>=0){S.sel=-1;render()}}else if(FORM)closeForm()});
 document.addEventListener('cds-notification-closed',e=>{if(e.target.parentNode===$('toasts'))e.target.remove()});
 const narrow=matchMedia('(max-width:860px)'),sideNav=$('sidenav'),fit=()=>{sideNav.expanded=!narrow.matches;$('menu').active=false};

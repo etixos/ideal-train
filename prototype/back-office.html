@@ -19,7 +19,8 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 .sp{flex:1}
 
 .roles{display:flex;margin-left:auto;height:100%;padding-right:max(0px,env(safe-area-inset-right,0px))}
-#rolePanel .rp{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--cds-text-secondary,#c6c6c6);padding:16px 16px 8px}
+#rolePanel .rp{padding:16px}
+.ttl cds-tag{margin:0}
 #menu{display:none}
 .foot{font-size:12px;letter-spacing:.32px;color:var(--text-helper);padding:16px;border-top:1px solid var(--line);margin-top:16px}
 .foot button{display:block;margin-top:8px;background:none;border:0;padding:0;color:var(--link);font-size:12px}
@@ -50,11 +51,14 @@ cds-content-switcher{flex:none}
 .build{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;flex:1}
 .tw{overflow-x:auto}
 cds-table{font-variant-numeric:tabular-nums}
+/* Wide tables scroll in .tw only, so there is one scroll position to keep when a row menu opens. */
+cds-table::part(inner-container){overflow:visible}
 cds-table-row.click{cursor:pointer}
 cds-table-row.tot cds-table-cell{font-weight:600;color:var(--text)}
 cds-table-cell,cds-table-header-cell{white-space:nowrap}
 cds-table.wrap cds-table-cell{white-space:normal}
 cds-table-cell.num,cds-table-header-cell.num{text-align:right}
+cds-table-header-cell.num::part(sort-icon){order:-1;margin-inline:auto 8px}cds-table-header-cell.num::part(label-text){text-align:right}cds-table-header-cell.num::part(sort-button){padding-inline-end:16px}
 cds-table-cell.ofm,cds-table-header-cell.ofm{width:48px;padding:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .es{padding:32px 16px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}.es h3{font-size:16px;line-height:22px;font-weight:600;letter-spacing:0}.es p{color:var(--text-2);margin-bottom:16px}
@@ -118,10 +122,10 @@ cds-contained-list-item cds-shape-indicator{color:var(--text)}
   <cds-header-menu-button id="menu" button-label-active="Close menu" button-label-inactive="Open menu"></cds-header-menu-button>
   <cds-header-name href="#today" prefix="DIAMOND STOP">Back office</cds-header-name>
   <div class="roles"><cds-header-global-action id="roleBtn" panel-id="rolePanel" aria-label="Role: Owner" tooltip-text="Role: Owner" tooltip-alignment="right"></cds-header-global-action></div>
-  <cds-header-panel id="rolePanel" aria-label="Role"><p class="rp">Signed in as</p><cds-switcher aria-label="Role">
-    <cds-switcher-item data-role="owner" href="#" selected>Owner</cds-switcher-item>
-    <cds-switcher-item data-role="viewer" href="#">View only</cds-switcher-item>
-  </cds-switcher></cds-header-panel>
+  <cds-header-panel id="rolePanel" aria-label="Role"><div class="rp"><cds-radio-button-group id="roleGroup" legend-text="Signed in as" name="role" orientation="vertical">
+    <cds-radio-button value="owner" label-text="Owner" checked></cds-radio-button>
+    <cds-radio-button value="viewer" label-text="View only"></cds-radio-button>
+  </cds-radio-button-group></div></cds-header-panel>
 </cds-header>
 <cds-side-nav id="sidenav" aria-label="Sections" expanded collapse-mode="fixed">
   <cds-side-nav-items id="nav"></cds-side-nav-items>
@@ -801,7 +805,7 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  const step=(label,fn,a,b)=>`<span class="step"><cds-button kind="ghost" size="sm" tooltip-text="${a}" ${on(()=>fn(-1))}>${ic('chevron--left','icon')}</cds-button><b>${label}</b><cds-button kind="ghost" size="sm" tooltip-text="${b}" ${on(()=>fn(1))}>${ic('chevron--right','icon')}</cds-button></span>`;
  const dp=(id,label,val)=>`<cds-date-picker id="${id}" date-format="m/d/Y" value="${val}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${label}" placeholder="mm/dd/yyyy" size="sm"></cds-date-picker-input></cds-date-picker>`;
  $('bar').innerHTML=(v.back?`<cds-breadcrumb no-trailing-slash><cds-breadcrumb-item><cds-breadcrumb-link href="#${S.cur}" ${on(v.back)}>${v.backLabel}</cds-breadcrumb-link></cds-breadcrumb-item><cds-breadcrumb-item>${esc(v.title)}</cds-breadcrumb-item></cds-breadcrumb>`:'')
-  +`<div class="ttl"><h1>${esc(v.title)}</h1>${v.sub?`<span class="hint">${v.sub}</span>`:''}${v.pillTitle?pill(v.pillTitle):''}</div>`
+  +`<div class="ttl"><h1>${esc(v.title)}</h1>${v.sub?`<span class="hint">${v.sub}</span>`:''}${v.pillTitle?pill(v.pillTitle):''}${view?'<cds-tag type="cool-gray" size="md">View only</cds-tag>':''}</div>`
   +(v.tabs?`<cds-tabs value="${esc(S.tab)}">${v.tabs.map(t=>`<cds-tab value="${esc(t)}" ${on(()=>{S.tab=t;S.sel=-1;S.q=''})}>${t}</cds-tab>`).join('')}</cds-tabs>`:'');
  let c='';
  if(v.modes){if(v.modes.length>1)c+=`<cds-content-switcher value="${S.P.mode}" size="sm" style="inline-size:${v.modes.length*88}px">${v.modes.map(m=>`<cds-content-switcher-item value="${m}" ${on(()=>{S.P.mode=m;S.sel=-1})}>${m}</cds-content-switcher-item>`).join('')}</cds-content-switcher>`;
@@ -823,11 +827,9 @@ function emptyState(v,view){const e=S.q?{title:'No results',body:`Nothing matche
 // Carbon: fewer than three actions show as buttons (in the side panel here); three or more go in an overflow menu at the end of the row.
 function rowMenu(r,view){const acts=(r.insp&&r.insp().acts)||[];if(acts.length<3)return'<cds-table-cell class="ofm"></cds-table-cell>';
  const K=window.CarbonKit,icn=K?K.icon('overflow-menu--vertical',16,'icon').replace('<svg ','<svg class="cds--overflow-menu__icon" '):'';
- return`<cds-table-cell class="ofm"><cds-overflow-menu data-table size="md" align="left">${icn}<span slot="tooltip-content">Actions</span><cds-overflow-menu-body flipped>${acts.map(a=>`<cds-overflow-menu-item ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-overflow-menu-item>`).join('')}</cds-overflow-menu-body></cds-overflow-menu></cds-table-cell>`}
+ return`<cds-table-cell class="ofm"><cds-overflow-menu enable-v12-overflowmenu data-table size="md" menu-alignment="bottom-end">${icn}<span slot="tooltip-content">Actions</span><cds-menu>${acts.map(a=>`<cds-menu-item label="${esc(a.l)}" ${a.edit&&view?'disabled':on(a.fn)}></cds-menu-item>`).join('')}</cds-menu></cds-overflow-menu></cds-table-cell>`}
 // The table's rows, pager and notes are drawn on their own, so typing in search does not rebuild the page.
 function drawRows(v){const ip=$('insp'),view=ro();let s=null;
- // An open overflow menu moves its list to the end of the page; the rows are about to be rebuilt, so drop any left there.
- document.querySelectorAll('body > cds-overflow-menu-body').forEach(x=>x.remove());
  if(v.rows){const q=S.q.toLowerCase();let rows=v.rows.map((r,i)=>[r,i]).filter(([r])=>!q||r.c.join(' ').toLowerCase().includes(q));
   rows=sortRows(v,rows);
   const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
@@ -844,12 +846,15 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('[data-close]'))return closeForm();
  if(t.closest('#fsave'))return submitForm();
  if(t.closest('#imgo'))return doImport();
- if(t.closest('cds-overflow-menu')&&!t.closest('cds-overflow-menu-item'))return;
- const r=t.closest('[data-role]');if(r){e.preventDefault();setRole(r.dataset.role);return render()}
+ if(t.closest('cds-overflow-menu')){const it=t.closest('cds-menu-item');if(!it||!it.hasAttribute('data-a'))return}
  const b=t.closest('[data-a]');if(!b||b.disabled||b.hasAttribute('disabled'))return;const fn=ACTS[+b.dataset.a];if(fn){fn();render()}});
+// Carbon's menu moves focus to its first item before it has placed itself, which scrolls the table. Hold the table where it was while it opens.
+function keepScroll(){const els=[document.querySelector('.tw'),document.querySelector('.pane')].filter(Boolean),pos=els.map(x=>[x.scrollLeft,x.scrollTop]);let n=0;
+ const f=()=>{els.forEach((x,i)=>{x.scrollLeft=pos[i][0];x.scrollTop=pos[i][1]});if(++n<20)requestAnimationFrame(f)};f();requestAnimationFrame(f)}
+['click','keydown'].forEach(k=>document.addEventListener(k,e=>{const t=e.target;if(t.closest&&t.closest('cds-overflow-menu')&&!t.closest('cds-menu-item')&&(k==='click'||e.key==='Enter'||e.key===' '))keepScroll()},true));
 document.addEventListener('keydown',e=>{const t=e.target;if(!t.closest)return;
  if(FORM&&e.key==='Enter'&&t.closest('#sheet')&&!t.closest('cds-select,cds-button,cds-modal-footer-button,cds-modal-close-button')){e.preventDefault();return submitForm()}
- if(t.closest('cds-overflow-menu,cds-overflow-menu-body'))return;
+ if(t.closest('cds-overflow-menu'))return;
  const row=t.closest('cds-table-row[data-a]');if(row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}});
 // Carbon's header cell asks to sort. The table would only reorder the rows on screen, as text, so the request is taken here and the page's rows are sorted instead.
 document.addEventListener('cds-table-header-cell-sort',e=>{const h=e.target;if(!h.closest||!h.closest('#body')||h.dataset.i==null)return;e.stopPropagation();
@@ -869,8 +874,9 @@ document.addEventListener('cds-side-panel-closed',e=>{if(e.target.id==='insp'){i
 document.addEventListener('cds-notification-closed',e=>{if(e.target.parentNode===$('toasts'))e.target.remove()});
 // The role panel: picking a role closes it, and the button says which role is on.
 function setRole(role){S.role=role;const label='Role: '+(role==='viewer'?'View only':'Owner'),b=$('roleBtn'),p=$('rolePanel');
- document.querySelectorAll('#rolePanel cds-switcher-item').forEach(x=>{x.selected=x.dataset.role===role});
+ document.querySelectorAll('#roleGroup cds-radio-button').forEach(x=>{x.checked=x.value===role});
  b.setAttribute('aria-label',label);b.setAttribute('tooltip-text',label);b.active=false;p.expanded=false;b.focus&&b.focus()}
+document.addEventListener('cds-radio-button-group-changed',e=>{if(e.target.id==='roleGroup'&&e.detail.value&&e.detail.value!==S.role){setRole(e.detail.value);render()}});
 if(window.CarbonKit)$('roleBtn').innerHTML=CarbonKit.icon('user--role',20,'icon');
 const narrow=matchMedia('(max-width:860px)'),sideNav=$('sidenav'),fit=()=>{sideNav.expanded=!narrow.matches;$('menu').active=false};
 narrow.addEventListener('change',fit);fit();

@@ -22,6 +22,8 @@ import '@carbon/web-components/es/components/tearsheet/index.js';
 import '@carbon/web-components/es/components/contained-list/index.js';
 import '@carbon/web-components/es/components/layer/index.js';
 import '@carbon/web-components/es/components/shape-indicator/index.js';
+import '@carbon/web-components/es/components/tag/index.js';
+import '@carbon/web-components/es/components/menu/index.js';
 
 // The official White theme values (carbon-design-system/carbon, @carbon/themes), written out as CSS variables.
 import { white, g100, formatTokenName } from '@carbon/themes';

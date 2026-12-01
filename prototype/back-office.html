@@ -535,7 +535,7 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
   if(p.flag==='returned'&&!POST.some(q=>q.of===p.id))put('flag:post:'+p.id,p.date,'Local accounts',`Check returned by the bank, ${a.name}`,$m(-p.amt),to,{acct:a.id,how:'Open the payment and choose Check returned.'});
   if(p.flag==='wrongpay')put('flag:post:'+p.id,p.date,'Local accounts',`Payment is on the wrong account, ${a.name}`,$m(-p.amt),to,{acct:a.id,how:'Open the payment and choose Move.'});
   if(p.flag==='tender')put('flag:post:'+p.id,p.date,'Local accounts',`Local Credit pressed by mistake, ${a.name}`,$m(p.amt),to,{acct:a.id,how:'Open the charge and choose Remove.'});
-  if(p.kind==='Charge'&&a.err)put('err:'+p.id,p.date,'Local accounts','Charge has no account',$m(p.amt),to,{acct:a.id,story:'This charge was rung to ACCOUNT ERROR at the register, so it has no customer yet.',how:'Find the signed slip, then open the charge and choose Move.'});
+  if(p.kind==='Charge'&&a.err)put('err:'+p.id,p.date,'Local accounts','Rung without a customer',$m(p.amt),to,{acct:a.id,story:'The cashier rang this charge to ACCOUNT ERROR instead of picking the customer.',how:'Find the signed slip, then open the charge and choose Move.'});
   if(p.kind==='Charge'&&!p.ok&&a.st!=='active'&&!a.err&&a.since&&p.date>a.since&&srcOf(p)==='Register')put('sus:'+p.id,p.date,'Local accounts',`Charge on a ${a.st} account, ${a.name}`,$m(p.amt),to,{acct:a.id,story:`${a.name} has been ${a.st} since ${fd(a.since)}, but the register still took this charge.`,how:'Open the charge. Choose Keep on this account, or Move.'})});
  return MEMO.iss=l.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 // Carbon keeps an inline notification to a line or two, so it carries a short instruction. The full story is in Review.
@@ -842,7 +842,7 @@ const N=c=>[c,'n'];
 const kv=(a,b,fn,cls)=>fn?`<button type="button" class="kv link ${cls||''}" ${on(fn)}><span>${esc(a)}</span><span>${esc(b)} ›</span></button>`:`<div class="kv ${cls||''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 
 function todos(){const l=[];
- {const e=ACCTS.find(a=>a.err),L=e&&ledger(e.id);if(L&&L.open.length)l.push([`Assign ${L.open.length} unassigned ${L.open.length===1?'charge':'charges'}`,`${$m(L.bal)} with no account`,()=>openAcct(e.id),1])}
+ {const e=ACCTS.find(a=>a.err),L=e&&ledger(e.id);if(L&&L.open.length)l.push([`Put ${L.open.length===1?'a charge':L.open.length+' charges'} on the right customer`,`${$m(L.bal)} rung without a customer`,()=>openAcct(e.id),1])}
  DATES.slice(-40).filter(d=>DAYS[d].status!=='Verified'&&!DAYS[d].missing).forEach(d=>{const t=T(d);l.push(t.counted==null?[`Count the deposit for ${fd(d)}`,`Expected ${$m(t.expected)}`,()=>openDay(d)]:[`Verify the ${fd(d)} report`,`Over / short ${sg(t.os)}`,()=>openDay(d)])});
  const iss=issues();if(iss.length)l.unshift([`Review ${iss.length} figure${iss.length>1?'s':''} that do not agree`,`Across ${new Set(iss.map(i=>i.date.slice(0,7))).size} months`,()=>go('review'),1]);
  const low=PB.filter(i=>stock(i).status!=='OK');if(low.length)l.push([`Reorder ${low.length} item${low.length>1?'s':''}`,low.slice(0,3).map(i=>i.name).join(', ')+(low.length>3?' and more':''),()=>go('price-book')]);
@@ -1058,13 +1058,13 @@ const VIEWS={
  receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Activity','Statements']),live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
   const v={title:'Local accounts',tabs:['Accounts','Activity','Statements'],pageActs:[{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}]};
   const err=ACCTS.find(a=>a.err),EL=err&&ledger(err.id);
-  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} unassigned ${EL.open.length===1?'charge':'charges'}`,amt:$m(EL.bal),tip:'The register took them without an account. Say whose they are.',go:()=>openAcct(err.id),btn:1,bl:'Assign charges'}];
+  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} ${EL.open.length===1?'charge was':'charges were'} rung without a customer`,amt:$m(EL.bal),tip:'Find the signed slips and move each one to the right customer.',go:()=>openAcct(err.id),btn:1,bl:'Show them'}];
   if(tab==='Accounts'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[a0,b0]=pRange(),f=S.af||'open',now=b0>=TODAY,end=now?TODAY:b0,y=S.P.key.slice(0,4);
    const before=S.P.mode==='Month'?MON[(+S.P.key.slice(5,7)+10)%12]:S.P.mode==='Year'?String(+y-1):'before',endL=now?'now':S.P.mode==='Month'?'end of '+MON[+S.P.key.slice(5,7)-1]:'end of '+y;
    const at=(L,d)=>r2(L.ps.reduce((n,p)=>p.date<=d?n+p.amt:n,0)),inP2=p=>p.date>=a0&&p.date<=end;
    const all=ACCTS.map(a=>{const L=ledger(a.id),ps=L.ps.filter(p=>!L.dead.has(p.id)&&inP2(p));return{a,L,fr:at(L,add(a0,-1)),ch:r2(ps.filter(p=>p.amt>0).reduce((n,p)=>n+p.amt,0)),pd:r2(-ps.filter(p=>p.amt<0).reduce((n,p)=>n+p.amt,0)),nc:ps.filter(p=>p.kind==='Charge').length,np:ps.filter(p=>p.kind==='Payment').length,ow:at(L,end)}});
    const cust=all.filter(x=>!x.a.err),owed=r2(all.reduce((n,x)=>n+x.ow,0)),past=r2(cust.reduce((n,x)=>n+x.L.past,0)),pastN=cust.filter(x=>x.L.past>.004).length,eo=err?all.find(x=>x.a.err).ow:0;
-   v.kpis=[{main:1,l:'Owed to the store, '+endL,v:$m(owed),cap:`${$m(r2(owed-eo))} on ${cust.filter(x=>Math.abs(x.ow)>.004).length} accounts`+(Math.abs(eo)>.004?`, ${$m(eo)} unassigned`:'')},
+   v.kpis=[{main:1,l:'Owed to the store, '+endL,v:$m(owed),cap:`${$m(r2(owed-eo))} on ${cust.filter(x=>Math.abs(x.ow)>.004).length} accounts`+(Math.abs(eo)>.004?`, ${$m(eo)} not on a customer yet`:'')},
     {l:'Past due now',v:$m(past),bad:past>.004,ind:past>.004?{t:'Past due',l:pastN+(pastN===1?' account':' accounts')}:null,cap:past>.004?'':'No account is past due'},
     {l:'Charged, '+per(),v:$m(cust.reduce((n,x)=>n+x.ch,0)),cap:nf(cust.reduce((n,x)=>n+x.nc,0))+' charges'},
     {l:'Collected, '+per(),v:$m(cust.reduce((n,x)=>n+x.pd,0)),cap:nf(cust.reduce((n,x)=>n+x.np,0))+' payments'}];
@@ -1079,7 +1079,7 @@ const VIEWS={
    v.empty={title:f==='closed'?'No closed accounts':f==='suspended'?'No suspended accounts':'No accounts',body:'Choose another group in Show.'}}
   else if(tab==='Activity'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const ty=S.atype||'all',l=POST.filter(p=>(p.kind==='Charge'||p.kind==='Payment'||p.kind==='Credit')&&inP(p.date)&&(ty==='all'||(ty==='charges'?p.kind==='Charge':p.kind!=='Charge'))).sort(desc),lv=l.filter(live);
    const all=POST.filter(p=>inP(p.date)&&live(p)),ch=all.filter(p=>p.kind==='Charge'),py=all.filter(p=>p.kind==='Payment'),cr=all.filter(p=>p.kind==='Credit');
-   v.kpis=[{main:1,l:'Charged, '+per(),v:$m(tot(ch)),cap:nf(ch.length)+' charges'},{l:'Collected, '+per(),v:$m(-tot(py)),cap:nf(py.length)+' payments'},{l:'Credits given',v:$m(-tot(cr)),cap:nf(cr.length)+' credits'},{l:'Charged, unassigned',v:$m(tot(ch.filter(p=>acct(p.acct).err))),bad:ch.some(p=>acct(p.acct).err&&ledger(p.acct).open.some(o=>o.p.id===p.id)),cap:'Waiting for an account'}];
+   v.kpis=[{main:1,l:'Charged, '+per(),v:$m(tot(ch)),cap:nf(ch.length)+' charges'},{l:'Collected, '+per(),v:$m(-tot(py)),cap:nf(py.length)+' payments'},{l:'Credits given',v:$m(-tot(cr)),cap:nf(cr.length)+' credits'},{l:'Not on a customer yet',v:$m(tot(ch.filter(p=>acct(p.acct).err))),bad:ch.some(p=>acct(p.acct).err&&ledger(p.acct).open.some(o=>o.p.id===p.id)),cap:'Move each to the right customer'}];
    v.ttitle=`Charges and payments, ${per()}`;v.tdesc='On every account. A moved, corrected or removed entry stays, marked, and is left out of the totals.';
    v.tools=`<cds-select id="atype" inline label-text="Show" value="${ty}">${[['all','Everything'],['charges','Charges'],['payments','Payments and credits']].map(o=>`<cds-select-item value="${o[0]}">${o[1]}</cds-select-item>`).join('')}</cds-select>`;
    v.cols=[['Date'],['Account'],['Type'],['Receipt or check'],['Detail'],['Source'],N('Amount'),['Status']];v.menu=1;

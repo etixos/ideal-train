@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-ds="1">
+<head>
+<meta charset="utf-8">
+<title>Local accounts, redesign mockup</title>
+<style>
+@font-face{font-family:'IBM Plex Sans';font-weight:400;src:url('../Resources/fonts/IBMPlexSans-Regular.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;src:url('../Resources/fonts/IBMPlexSans-SemiBold.woff2') format('woff2')}
+:root[data-ds="1"]{
+  --cds-background:#E0DED4; --cds-background-hover:rgba(46,36,26,.08); --cds-background-active:rgba(46,36,26,.2); --cds-background-selected:rgba(46,36,26,.12); --cds-background-selected-hover:rgba(46,36,26,.16);
+  --cds-background-inverse:#3A3935; --cds-background-inverse-hover:#4A4843; --cds-overlay:rgba(31,30,28,.6);
+  --cds-layer-01:#F7F5ED; --cds-layer-02:#EEECE3; --cds-layer-03:#F7F5ED;
+  /* States on a card. As in Carbon, a selected row is darker than the page as well as the card, so it never reads as a gap showing the page through.
+     Carbon's table draws a selected row in the same shade as its header (layer accent), so both are set 1.20 darker than the page, Carbon's own figure. Hover sits between card and page. */
+  --cds-layer-hover-01:#EBE9DF; --cds-layer-hover-02:#DAD7CC; --cds-layer-hover-03:#EBE9DF;
+  --cds-layer-selected-01:#CFCBBC; --cds-layer-selected-02:#C1BDAA; --cds-layer-selected-03:#CFCBBC; --cds-layer-selected-hover-01:#C1BDAA; --cds-layer-selected-hover-02:#B8B39D;
+  --cds-layer-active-01:#B8B39D; --cds-layer-active-02:#A7A185;
+  --cds-layer-accent-01:#CFCBBC; --cds-layer-accent-02:#C1BDAA; --cds-layer-accent-03:#CFCBBC; --cds-layer-accent-hover-01:#C1BDAA; --cds-layer-accent-active-01:#9E9778;
+  --cds-layer-selected-inverse:#2E241A; --cds-layer-selected-disabled:#8A877F;
+  --cds-field-01:#F7F5ED; --cds-field-02:#EEECE3; --cds-field-03:#F7F5ED; --cds-field-hover-01:#EEECE3; --cds-field-hover-02:#E2E0D6; --cds-field-hover-03:#EEECE3;
+  --cds-border-subtle-00:#BDB9AD; --cds-border-subtle-01:#D5D2C8; --cds-border-subtle-02:#C9C6BC; --cds-border-subtle-03:#D5D2C8; --cds-border-subtle-selected-01:#C9C6BC;
+  --cds-border-strong-01:#837D6A; --cds-border-strong-02:#837D6A; --cds-border-strong-03:#837D6A; --cds-border-tile-01:#C9C6BC; --cds-border-inverse:#2E241A; --cds-border-disabled:#C9C6BC;
+  --cds-text-primary:#2E241A; --cds-text-secondary:#4F4840; --cds-text-helper:#62625F; --cds-text-placeholder:#8A877F; --cds-text-on-color:#F4F1EA; --cds-text-inverse:#F4F1EA; --cds-text-disabled:rgba(46,36,26,.3);
+  --cds-icon-primary:#2E241A; --cds-icon-secondary:#4F4840; --cds-icon-on-color:#F4F1EA; --cds-icon-inverse:#F4F1EA; --cds-icon-disabled:rgba(46,36,26,.3);
+  /* Action colour: heritage blue. It is as dark as Carbon's step 70 to 80, so by Carbon's rule hover and pressed go lighter. */
+  --cds-interactive:#3A5068; --cds-border-interactive:#3A5068; --cds-focus:#3A5068; --cds-focus-inset:#F7F5ED; --cds-background-brand:#3A5068;
+  --cds-link-primary:#3A5068; --cds-link-primary-hover:#476181; --cds-link-secondary:#476181; --cds-link-visited:#5D5264; --cds-icon-interactive:#3A5068;
+  --cds-button-primary:#3A5068; --cds-button-primary-hover:#476181; --cds-button-primary-active:#5A7699;
+  --cds-button-secondary:#4F4840; --cds-button-secondary-hover:#3E3832; --cds-button-secondary-active:#2E241A;
+  --cds-button-tertiary:#3A5068; --cds-button-tertiary-hover:#476181; --cds-button-tertiary-active:#5A7699; --cds-button-disabled:#C9C6BC;
+  /* Status colours. Vivid, so they stand out from the ink and from heritage blue, but dark enough for this page colour:
+     each is at least 3 to 1 as a shape on the page and on a card, and red is 4.6 to 1 so it also works as text.
+     Red is darker than green and orange (1.4 and 1.5 to 1), so they differ in lightness as well as hue. A shape and a label always carry the meaning too. */
+  --cds-support-error:#BD2017; --cds-support-success:#198038; --cds-support-warning:#CC5C05; --cds-support-info:#3A5068; --cds-text-error:#BD2017;
+  --cds-support-error-inverse:#FF8389; --cds-support-success-inverse:#42BE65; --cds-support-warning-inverse:#F1C21B; --cds-support-info-inverse:#A0B7C9;
+  --cds-status-red:#BD2017; --cds-status-orange:#CC5C05; --cds-status-orange-outline:#9F4704; --cds-status-yellow:#CC5C05; --cds-status-yellow-outline:#9F4704;
+  --cds-status-green:#198038; --cds-status-blue:#3A5068; --cds-status-purple:#5D5264; --cds-status-gray:#62625F;
+  --cds-notification-background-error:#F3E6DE; --cds-notification-background-success:#E5ECDF; --cds-notification-background-warning:#F3E7D8; --cds-notification-background-info:#E8E8E2;
+  --cds-grid-bg:transparent;
+  --cds-highlight:#D9E0E8; --cds-skeleton-background:#EEECE3; --cds-skeleton-element:#C9C6BC; --cds-toggle-off:#837D6A;
+  --header-text:#C4BFB2; --header-hover:#3A3935; --on-color:#F4F1EA;
+}
+/* The header keeps Carbon's high-contrast treatment, in Reports' night paper and ink. */
+:root[data-ds="1"] cds-header{
+  --cds-background:#1F1E1C; --cds-background-hover:rgba(232,226,216,.12); --cds-background-active:rgba(232,226,216,.3); --cds-background-selected:rgba(232,226,216,.2);
+  --cds-layer-01:#3A3935; --cds-layer-hover-01:#4A4843; --cds-layer-accent-01:#4A4843; --cds-border-subtle-00:#3A3935; --cds-border-subtle-01:#4E4D47; --cds-border-subtle:#3A3935;
+  --cds-text-primary:#E8E2D8; --cds-text-secondary:#C4BFB2; --cds-icon-primary:#E8E2D8; --cds-icon-secondary:#C4BFB2; --cds-focus:#F4F1EA; --cds-border-interactive:#A0B7C9; --cds-interactive:#A0B7C9; --cds-link-primary:#A0B7C9; --cds-support-error:#E5484D;
+}
+body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);font:400 14px/18px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.16px}
+*{box-sizing:border-box}h1,h2,h3,p{margin:0}
+.frame{width:1184px;margin:0 auto 64px}
+.mlabel{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);padding:32px 0 8px;border-bottom:1px dashed var(--cds-border-strong-01,#8d8d8d);margin-bottom:24px}
+/* page header: breadcrumb, title with status, one primary action and the rest secondary */
+.ph{display:flex;align-items:flex-end;gap:16px;padding-bottom:16px}
+.ph h1{font-size:28px;line-height:36px;font-weight:400;letter-spacing:0}
+.ph .meta{display:flex;gap:24px;margin-top:8px;color:var(--cds-text-secondary);font-size:12px;letter-spacing:.32px}
+.ph .acts{margin-left:auto;display:flex;align-items:center;gap:0}
+cds-breadcrumb{display:block;margin-bottom:8px}
+cds-tabs{display:block;margin-bottom:24px;border-bottom:1px solid var(--cds-border-subtle-00)}
+/* the period bar: the same place and the same control on every accounts screen */
+.period{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.step{display:inline-flex;align-items:center;gap:4px}.step b{font-weight:600;min-width:84px;text-align:center}
+/* key figures: the most important is the largest, top left */
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.kpi{background:var(--cds-layer-01);padding:16px;min-height:128px;display:flex;flex-direction:column}
+.kpi span{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.kpi b{font-size:28px;line-height:36px;font-weight:400;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi.main b{font-size:42px;line-height:50px;font-weight:300}
+.kpi small{margin-top:auto;font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);display:flex;align-items:center;gap:6px}
+.kpi.bad{box-shadow:inset 3px 0 0 var(--cds-support-error,#da1e28)}
+/* aging: a stacked bar in alert colours, with a zero start and labelled parts */
+.aging{background:var(--cds-layer-01);padding:16px;margin-bottom:24px}
+.aging h3,.tt h2{font-size:16px;line-height:22px;font-weight:600;letter-spacing:0}
+.aging p,.tt p{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);margin-top:2px}
+.bar{display:flex;height:24px;margin:16px 0 12px}.bar i{display:block}
+.legend{display:flex;gap:32px;font-size:12px;letter-spacing:.32px}.legend span{display:flex;align-items:center;gap:8px}.legend i{width:12px;height:12px;display:inline-block}
+.legend b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--cds-text-primary)}
+.c0{background:#24a148}.c1{background:#f1c21b}.c2{background:#ff832b}.c3{background:#da1e28}
+/* a titled table with its own toolbar */
+.dt{background:var(--cds-layer-01);margin-bottom:24px}
+.tt{padding:16px 16px 12px}
+.tb{display:flex;align-items:stretch;min-height:48px}.tb cds-search{flex:1}
+.filters{display:flex;align-items:center;gap:8px;padding:0 16px 12px}
+.filters .lbl{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+cds-table{font-variant-numeric:tabular-nums}
+cds-table-cell.n,cds-table-header-cell.n{text-align:right}
+cds-table-row.tot cds-table-cell{font-weight:600}
+cds-table-row.pin cds-table-cell{color:var(--cds-text-secondary)}
+.sub{display:block;font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.two{display:grid;grid-template-columns:1fr 352px;gap:24px;align-items:start}
+.facts{background:var(--cds-layer-01);padding:16px}
+.facts h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.facts dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0}
+.facts dt,.facts dd{margin:0;padding:8px 0;border-bottom:1px solid var(--cds-border-subtle-01)}
+.facts dt{color:var(--cds-text-secondary);padding-right:16px}.facts dd{text-align:right}
+cds-actionable-notification{max-inline-size:none;inline-size:100%;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. Local accounts, month view (the default) ============ -->
+<div class="frame">
+<p class="mlabel">1. Local accounts. Opens on this month. One period control, the same on every accounts screen.</p>
+<div class="ph"><div><h1>Local accounts</h1></div>
+ <div class="acts"><cds-button kind="tertiary" size="lg">New account</cds-button><cds-button kind="primary" size="lg">Record payment</cds-button></div></div>
+<cds-tabs value="accounts"><cds-tab value="accounts">Accounts</cds-tab><cds-tab value="activity">Activity</cds-tab><cds-tab value="statements">Statements</cds-tab></cds-tabs>
+
+<div class="period">
+ <cds-content-switcher value="month" size="md" style="inline-size:264px"><cds-content-switcher-item value="month">Month</cds-content-switcher-item><cds-content-switcher-item value="year">Year</cds-content-switcher-item><cds-content-switcher-item value="all">All</cds-content-switcher-item></cds-content-switcher>
+ <span class="step"><cds-button kind="ghost" size="md" tooltip-text="Earlier">ICON:chevron--left</cds-button><b>Nov 2026</b><cds-button kind="ghost" size="md" tooltip-text="Later" disabled>ICON:chevron--right</cds-button></span>
+</div>
+
+<cds-actionable-notification kind="warning" low-contrast inline hide-close-button title="3 charges, $109.63, are on Account Error" subtitle="The register took them without an account. Say whose they are."><cds-actionable-notification-button slot="action">Assign charges</cds-actionable-notification-button></cds-actionable-notification>
+
+<div class="kpis">
+ <div class="kpi main"><span>Owed to the store, end of Nov</span><b>$1,959.21</b><small>$1,849.58 on 7 accounts, $109.63 on Account Error</small></div>
+ <div class="kpi bad"><span>Past due</span><b>$655.35</b><small><cds-shape-indicator kind="critical" label="1 account"></cds-shape-indicator></small></div>
+ <div class="kpi"><span>Charged in Nov</span><b>$3,855.71</b><small>36 charges</small></div>
+ <div class="kpi"><span>Collected in Nov</span><b>$4,106.87</b><small>8 payments</small></div>
+</div>
+
+<div class="aging"><h3>How old the balances are</h3><p>Owed at the end of Nov, by days past the due date</p>
+ <div class="bar"><i class="c0" style="flex:1303.86"></i><i class="c3" style="flex:655.35"></i></div>
+ <div class="legend"><span><i class="c0"></i>Not due yet <b>$1,303.86</b></span><span><i class="c1"></i>1 to 30 days <b>$0.00</b></span><span><i class="c2"></i>31 to 60 days <b>$0.00</b></span><span><i class="c3"></i>Over 60 days <b>$655.35</b></span></div></div>
+
+<div class="dt">
+ <div class="tt"><h2>Accounts, Nov 2026</h2><p>Balance forward from Oct, what was charged and paid in Nov, and what is owed now</p></div>
+ <div class="tb"><cds-search size="lg" placeholder="Search accounts" label-text="Search"></cds-search><cds-button kind="ghost" size="lg">ICON:filter Filter (1)</cds-button></div>
+ <div class="filters"><span class="lbl">Showing</span><cds-dismissible-tag text="Open accounts" type="gray" size="md"></cds-dismissible-tag><cds-button kind="ghost" size="sm">Clear filters</cds-button></div>
+ <cds-table size="md" use-zebra-styles><cds-table-head><cds-table-header-row>
+  <cds-table-header-cell is-sortable sort-direction="ascending">Account</cds-table-header-cell><cds-table-header-cell class="n">From Oct</cds-table-header-cell><cds-table-header-cell class="n">Charged</cds-table-header-cell><cds-table-header-cell class="n">Paid</cds-table-header-cell><cds-table-header-cell class="n">Owes now</cds-table-header-cell><cds-table-header-cell class="n">Past due</cds-table-header-cell><cds-table-header-cell>Status</cds-table-header-cell><cds-table-header-cell></cds-table-header-cell></cds-table-header-row></cds-table-head>
+ <cds-table-body><cds-table-row><cds-table-cell>Cat Spring Hauling<span class="sub">Account 126</span></cds-table-cell><cds-table-cell class="n">$1,635.35</cds-table-cell><cds-table-cell class="n">$275.90</cds-table-cell><cds-table-cell class="n">$980.00</cds-table-cell><cds-table-cell class="n">$931.25</cds-table-cell><cds-table-cell class="n">$655.35</cds-table-cell><cds-table-cell><cds-shape-indicator kind="critical" label="Past due"></cds-shape-indicator><span class="sub">Suspended, no new charges</span></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>Dobbs Plumbing<span class="sub">Account 112</span></cds-table-cell><cds-table-cell class="n">$402.06</cds-table-cell><cds-table-cell class="n">$446.71</cds-table-cell><cds-table-cell class="n">$402.06</cds-table-cell><cds-table-cell class="n">$446.71</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="stable" label="Current"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>Kessler Ranch<span class="sub">Account 108</span></cds-table-cell><cds-table-cell class="n">$639.94</cds-table-cell><cds-table-cell class="n">$371.37</cds-table-cell><cds-table-cell class="n">$639.94</cds-table-cell><cds-table-cell class="n">$371.37</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="stable" label="Current"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>Mill Creek VFD<span class="sub">Account 101</span></cds-table-cell><cds-table-cell class="n">$113.03</cds-table-cell><cds-table-cell class="n">$134.62</cds-table-cell><cds-table-cell class="n">$263.03</cds-table-cell><cds-table-cell class="n">−$15.38</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="draft" label="Has a credit"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>Ortiz Landscaping<span class="sub">Account 104</span></cds-table-cell><cds-table-cell class="n">$376.76</cds-table-cell><cds-table-cell class="n">$545.98</cds-table-cell><cds-table-cell class="n">$376.76</cds-table-cell><cds-table-cell class="n">$545.98</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="stable" label="Current"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>Pecan Grove Church<span class="sub">Account 117</span></cds-table-cell><cds-table-cell class="n">$151.51</cds-table-cell><cds-table-cell class="n">$360.50</cds-table-cell><cds-table-cell class="n">$151.51</cds-table-cell><cds-table-cell class="n">$360.50</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="stable" label="Current"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row><cds-table-cell>R&amp;J Concrete<span class="sub">Account 121</span></cds-table-cell><cds-table-cell class="n">−$1,108.28</cds-table-cell><cds-table-cell class="n">$1,611.00</cds-table-cell><cds-table-cell class="n">$1,293.57</cds-table-cell><cds-table-cell class="n">−$790.85</cds-table-cell><cds-table-cell class="n">—</cds-table-cell><cds-table-cell><cds-shape-indicator kind="draft" label="Has a credit"></cds-shape-indicator></cds-table-cell><cds-table-cell>›</cds-table-cell></cds-table-row><cds-table-row class="tot"><cds-table-cell>7 accounts</cds-table-cell><cds-table-cell class="n">$2,210.37</cds-table-cell><cds-table-cell class="n">$3,746.08</cds-table-cell><cds-table-cell class="n">$4,106.87</cds-table-cell><cds-table-cell class="n">$1,849.58</cds-table-cell><cds-table-cell class="n">$655.35</cds-table-cell><cds-table-cell></cds-table-cell><cds-table-cell></cds-table-cell></cds-table-row></cds-table-body></cds-table>
+</div>
+</div>
+
+<!-- ============ 2. One account, statement for the month (the default tab) ============ -->
+<div class="frame">
+<p class="mlabel">2. One account. Opens on this month's statement. Record payment is the one primary action, in the same place on every tab.</p>
+<cds-breadcrumb no-trailing-slash><cds-breadcrumb-item><cds-breadcrumb-link href="#">Local accounts</cds-breadcrumb-link></cds-breadcrumb-item><cds-breadcrumb-item>Kessler Ranch</cds-breadcrumb-item></cds-breadcrumb>
+<div class="ph"><div><h1>Kessler Ranch</h1><div class="meta"><span>Account 108</span><span>Tom Kessler, 979-555-0127</span><span>Billed on the 1st, due the 25th</span></div></div>
+ <div class="acts"><cds-shape-indicator kind="stable" label="Current" style="margin-right:24px"></cds-shape-indicator><cds-button kind="tertiary" size="lg">New charge</cds-button><cds-button kind="primary" size="lg">Record payment</cds-button><cds-overflow-menu size="lg">ICON:overflow-menu--vertical<span slot="tooltip-content">More actions</span><cds-overflow-menu-body flipped><cds-overflow-menu-item>Credit</cds-overflow-menu-item><cds-overflow-menu-item>Edit account</cds-overflow-menu-item><cds-overflow-menu-item>Suspend</cds-overflow-menu-item></cds-overflow-menu-body></cds-overflow-menu></div></div>
+<cds-tabs value="statement"><cds-tab value="statement">Statement</cds-tab><cds-tab value="activity">Activity</cds-tab><cds-tab value="details">Details</cds-tab></cds-tabs>
+
+<div class="period">
+ <cds-content-switcher value="month" size="md" style="inline-size:264px"><cds-content-switcher-item value="month">Month</cds-content-switcher-item><cds-content-switcher-item value="year">Year</cds-content-switcher-item><cds-content-switcher-item value="all">All</cds-content-switcher-item></cds-content-switcher>
+ <span class="step"><cds-button kind="ghost" size="md" tooltip-text="Earlier">ICON:chevron--left</cds-button><b>Nov 2026</b><cds-button kind="ghost" size="md" tooltip-text="Later" disabled>ICON:chevron--right</cds-button></span>
+ <span style="margin-left:auto"><cds-button kind="ghost" size="md">ICON:printer Print statement</cds-button></span>
+</div>
+
+<div class="kpis">
+ <div class="kpi main"><span>Total due Dec 25</span><b>$371.37</b><small><cds-shape-indicator kind="draft" label="Not due yet"></cds-shape-indicator></small></div>
+ <div class="kpi"><span>From Oct</span><b>$639.94</b><small>Paid in full Nov 14</small></div>
+ <div class="kpi"><span>Charged in Nov</span><b>$371.37</b><small>6 charges</small></div>
+ <div class="kpi"><span>Paid in Nov</span><b>$639.94</b><small>1 check</small></div>
+</div>
+
+<div class="two">
+<div class="dt">
+ <div class="tt"><h2>Statement, Nov 2026</h2><p>Not issued yet. It is issued on Dec 1.</p></div>
+ <cds-table size="md" use-zebra-styles><cds-table-head><cds-table-header-row>
+  <cds-table-header-cell is-sortable sort-direction="ascending">Date</cds-table-header-cell><cds-table-header-cell>Type</cds-table-header-cell><cds-table-header-cell>Receipt or check</cds-table-header-cell><cds-table-header-cell>Detail</cds-table-header-cell><cds-table-header-cell class="n">Amount</cds-table-header-cell><cds-table-header-cell></cds-table-header-cell></cds-table-header-row></cds-table-head>
+ <cds-table-body><cds-table-row class="pin"><cds-table-cell></cds-table-cell><cds-table-cell>Balance forward</cds-table-cell><cds-table-cell></cds-table-cell><cds-table-cell>From the Oct statement</cds-table-cell><cds-table-cell class="n">$639.94</cds-table-cell><cds-table-cell></cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 6</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#516369</cds-table-cell><cds-table-cell>Snacks and drinks</cds-table-cell><cds-table-cell class="n">$34.27</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 6</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#516261</cds-table-cell><cds-table-cell>Propane exchange</cds-table-cell><cds-table-cell class="n">$46.14</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 13</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#518878</cds-table-cell><cds-table-cell>Diesel, 31.286 gal at $2.969</cds-table-cell><cds-table-cell class="n">$92.89</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 14</cds-table-cell><cds-table-cell>Payment</cds-table-cell><cds-table-cell>Check 5459</cds-table-cell><cds-table-cell>Paid the Oct statement</cds-table-cell><cds-table-cell class="n">−$639.94</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 15</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#519819</cds-table-cell><cds-table-cell>Drinks and ice</cds-table-cell><cds-table-cell class="n">$23.32</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 25</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#523763</cds-table-cell><cds-table-cell>Drinks and ice</cds-table-cell><cds-table-cell class="n">$55.09</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class=""><cds-table-cell>Nov 27</cds-table-cell><cds-table-cell>Charge</cds-table-cell><cds-table-cell>#524703</cds-table-cell><cds-table-cell>Diesel, 37.759 gal at $3.169</cds-table-cell><cds-table-cell class="n">$119.66</cds-table-cell><cds-table-cell>⋮</cds-table-cell></cds-table-row><cds-table-row class="tot"><cds-table-cell></cds-table-cell><cds-table-cell></cds-table-cell><cds-table-cell></cds-table-cell><cds-table-cell>Total due Dec 25</cds-table-cell><cds-table-cell class="n">$371.37</cds-table-cell><cds-table-cell></cds-table-cell></cds-table-row></cds-table-body></cds-table>
+</div>
+<div class="facts"><h3>Last 12 months</h3><dl><dt>Nov 2026</dt><dd>$371.37<span class="sub"><cds-shape-indicator kind="draft" label="Not due" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Oct 2026</dt><dd>$639.94<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Sep 2026</dt><dd>$650.44<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Aug 2026</dt><dd>$282.03<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Jul 2026</dt><dd>$482.99<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Jun 2026</dt><dd>$469.17<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>May 2026</dt><dd>$599.61<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Apr 2026</dt><dd>$619.48<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Mar 2026</dt><dd>$464.47<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Feb 2026</dt><dd>$388.10<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Jan 2026</dt><dd>$512.36<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd><dt>Dec 2025</dt><dd>$433.80<span class="sub"><cds-shape-indicator kind="stable" label="Paid" style="justify-content:flex-end"></cds-shape-indicator></span></dd></dl></div>
+</div>
+</div>
+
+<script src="../prototype/carbon-kit.js"></script>
+<script>
+document.querySelectorAll('cds-button,cds-overflow-menu').forEach(b=>{b.innerHTML=b.innerHTML.replace(/ICON:([a-z-]+)/,(m,n)=>CarbonKit.icon(n,16,b.textContent.trim()===m?'icon':'icon')||'')});
+</script>
+</body>
+</html>

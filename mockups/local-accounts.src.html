@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-ds="1">
+<head>
+<meta charset="utf-8">
+<title>Local accounts, redesign mockup</title>
+<style>
+@font-face{font-family:'IBM Plex Sans';font-weight:400;src:url('../Resources/fonts/IBMPlexSans-Regular.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;src:url('../Resources/fonts/IBMPlexSans-SemiBold.woff2') format('woff2')}
+/*THEME*/
+body{margin:0;background:var(--cds-background);color:var(--cds-text-primary);font:400 14px/18px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.16px}
+*{box-sizing:border-box}h1,h2,h3,p{margin:0}
+.frame{width:1184px;margin:0 auto 64px}
+.mlabel{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);padding:32px 0 8px;border-bottom:1px dashed var(--cds-border-strong-01,#8d8d8d);margin-bottom:24px}
+/* page header: breadcrumb, title with status, one primary action and the rest secondary */
+.ph{display:flex;align-items:flex-end;gap:16px;padding-bottom:16px}
+.ph h1{font-size:28px;line-height:36px;font-weight:400;letter-spacing:0}
+.ph .meta{display:flex;gap:24px;margin-top:8px;color:var(--cds-text-secondary);font-size:12px;letter-spacing:.32px}
+.ph .acts{margin-left:auto;display:flex;align-items:center;gap:0}
+cds-breadcrumb{display:block;margin-bottom:8px}
+cds-tabs{display:block;margin-bottom:24px;border-bottom:1px solid var(--cds-border-subtle-00)}
+/* the period bar: the same place and the same control on every accounts screen */
+.period{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.step{display:inline-flex;align-items:center;gap:4px}.step b{font-weight:600;min-width:84px;text-align:center}
+/* key figures: the most important is the largest, top left */
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.kpi{background:var(--cds-layer-01);padding:16px;min-height:128px;display:flex;flex-direction:column}
+.kpi span{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.kpi b{font-size:28px;line-height:36px;font-weight:400;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi.main b{font-size:42px;line-height:50px;font-weight:300}
+.kpi small{margin-top:auto;font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);display:flex;align-items:center;gap:6px}
+.kpi.bad{box-shadow:inset 3px 0 0 var(--cds-support-error,#da1e28)}
+/* aging: a stacked bar in alert colours, with a zero start and labelled parts */
+.aging{background:var(--cds-layer-01);padding:16px;margin-bottom:24px}
+.aging h3,.tt h2{font-size:16px;line-height:22px;font-weight:600;letter-spacing:0}
+.aging p,.tt p{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary);margin-top:2px}
+.bar{display:flex;height:24px;margin:16px 0 12px}.bar i{display:block}
+.legend{display:flex;gap:32px;font-size:12px;letter-spacing:.32px}.legend span{display:flex;align-items:center;gap:8px}.legend i{width:12px;height:12px;display:inline-block}
+.legend b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--cds-text-primary)}
+.c0{background:#24a148}.c1{background:#f1c21b}.c2{background:#ff832b}.c3{background:#da1e28}
+/* a titled table with its own toolbar */
+.dt{background:var(--cds-layer-01);margin-bottom:24px}
+.tt{padding:16px 16px 12px}
+.tb{display:flex;align-items:stretch;min-height:48px}.tb cds-search{flex:1}
+.filters{display:flex;align-items:center;gap:8px;padding:0 16px 12px}
+.filters .lbl{font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+cds-table{font-variant-numeric:tabular-nums}
+cds-table-cell.n,cds-table-header-cell.n{text-align:right}
+cds-table-row.tot cds-table-cell{font-weight:600}
+cds-table-row.pin cds-table-cell{color:var(--cds-text-secondary)}
+.sub{display:block;font-size:12px;letter-spacing:.32px;color:var(--cds-text-secondary)}
+.two{display:grid;grid-template-columns:1fr 352px;gap:24px;align-items:start}
+.facts{background:var(--cds-layer-01);padding:16px}
+.facts h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.facts dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0}
+.facts dt,.facts dd{margin:0;padding:8px 0;border-bottom:1px solid var(--cds-border-subtle-01)}
+.facts dt{color:var(--cds-text-secondary);padding-right:16px}.facts dd{text-align:right}
+cds-actionable-notification{max-inline-size:none;inline-size:100%;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. Local accounts, month view (the default) ============ -->
+<div class="frame">
+<p class="mlabel">1. Local accounts. Opens on this month. One period control, the same on every accounts screen.</p>
+<div class="ph"><div><h1>Local accounts</h1></div>
+ <div class="acts"><cds-button kind="tertiary" size="lg">New account</cds-button><cds-button kind="primary" size="lg">Record payment</cds-button></div></div>
+<cds-tabs value="accounts"><cds-tab value="accounts">Accounts</cds-tab><cds-tab value="activity">Activity</cds-tab><cds-tab value="statements">Statements</cds-tab></cds-tabs>
+
+<div class="period">
+ <cds-content-switcher value="month" size="md" style="inline-size:264px"><cds-content-switcher-item value="month">Month</cds-content-switcher-item><cds-content-switcher-item value="year">Year</cds-content-switcher-item><cds-content-switcher-item value="all">All</cds-content-switcher-item></cds-content-switcher>
+ <span class="step"><cds-button kind="ghost" size="md" tooltip-text="Earlier">ICON:chevron--left</cds-button><b>Nov 2026</b><cds-button kind="ghost" size="md" tooltip-text="Later" disabled>ICON:chevron--right</cds-button></span>
+</div>
+
+<cds-actionable-notification kind="warning" low-contrast inline hide-close-button title="3 charges, $109.63, are on Account Error" subtitle="The register took them without an account. Say whose they are."><cds-actionable-notification-button slot="action">Assign charges</cds-actionable-notification-button></cds-actionable-notification>
+
+<div class="kpis">
+ <div class="kpi main"><span>Owed to the store, end of Nov</span><b>$1,959.21</b><small>$1,849.58 on 7 accounts, $109.63 on Account Error</small></div>
+ <div class="kpi bad"><span>Past due</span><b>$655.35</b><small><cds-shape-indicator kind="critical" label="1 account"></cds-shape-indicator></small></div>
+ <div class="kpi"><span>Charged in Nov</span><b>$3,855.71</b><small>36 charges</small></div>
+ <div class="kpi"><span>Collected in Nov</span><b>$4,106.87</b><small>8 payments</small></div>
+</div>
+
+<div class="aging"><h3>How old the balances are</h3><p>Owed at the end of Nov, by days past the due date</p>
+ <div class="bar"><i class="c0" style="flex:1303.86"></i><i class="c3" style="flex:655.35"></i></div>
+ <div class="legend"><span><i class="c0"></i>Not due yet <b>$1,303.86</b></span><span><i class="c1"></i>1 to 30 days <b>$0.00</b></span><span><i class="c2"></i>31 to 60 days <b>$0.00</b></span><span><i class="c3"></i>Over 60 days <b>$655.35</b></span></div></div>
+
+<div class="dt">
+ <div class="tt"><h2>Accounts, Nov 2026</h2><p>Balance forward from Oct, what was charged and paid in Nov, and what is owed now</p></div>
+ <div class="tb"><cds-search size="lg" placeholder="Search accounts" label-text="Search"></cds-search><cds-button kind="ghost" size="lg">ICON:filter Filter (1)</cds-button></div>
+ <div class="filters"><span class="lbl">Showing</span><cds-dismissible-tag text="Open accounts" type="gray" size="md"></cds-dismissible-tag><cds-button kind="ghost" size="sm">Clear filters</cds-button></div>
+ <cds-table size="md" use-zebra-styles><cds-table-head><cds-table-header-row>
+  <cds-table-header-cell is-sortable sort-direction="ascending">Account</cds-table-header-cell><cds-table-header-cell class="n">From Oct</cds-table-header-cell><cds-table-header-cell class="n">Charged</cds-table-header-cell><cds-table-header-cell class="n">Paid</cds-table-header-cell><cds-table-header-cell class="n">Owes now</cds-table-header-cell><cds-table-header-cell class="n">Past due</cds-table-header-cell><cds-table-header-cell>Status</cds-table-header-cell><cds-table-header-cell></cds-table-header-cell></cds-table-header-row></cds-table-head>
+ <cds-table-body>ROWS</cds-table-body></cds-table>
+</div>
+</div>
+
+<!-- ============ 2. One account, statement for the month (the default tab) ============ -->
+<div class="frame">
+<p class="mlabel">2. One account. Opens on this month's statement. Record payment is the one primary action, in the same place on every tab.</p>
+<cds-breadcrumb no-trailing-slash><cds-breadcrumb-item><cds-breadcrumb-link href="#">Local accounts</cds-breadcrumb-link></cds-breadcrumb-item><cds-breadcrumb-item>Kessler Ranch</cds-breadcrumb-item></cds-breadcrumb>
+<div class="ph"><div><h1>Kessler Ranch</h1><div class="meta"><span>Account 108</span><span>Tom Kessler, 979-555-0127</span><span>Billed on the 1st, due the 25th</span></div></div>
+ <div class="acts"><cds-shape-indicator kind="stable" label="Current" style="margin-right:24px"></cds-shape-indicator><cds-button kind="tertiary" size="lg">New charge</cds-button><cds-button kind="primary" size="lg">Record payment</cds-button><cds-overflow-menu size="lg">ICON:overflow-menu--vertical<span slot="tooltip-content">More actions</span><cds-overflow-menu-body flipped><cds-overflow-menu-item>Credit</cds-overflow-menu-item><cds-overflow-menu-item>Edit account</cds-overflow-menu-item><cds-overflow-menu-item>Suspend</cds-overflow-menu-item></cds-overflow-menu-body></cds-overflow-menu></div></div>
+<cds-tabs value="statement"><cds-tab value="statement">Statement</cds-tab><cds-tab value="activity">Activity</cds-tab><cds-tab value="details">Details</cds-tab></cds-tabs>
+
+<div class="period">
+ <cds-content-switcher value="month" size="md" style="inline-size:264px"><cds-content-switcher-item value="month">Month</cds-content-switcher-item><cds-content-switcher-item value="year">Year</cds-content-switcher-item><cds-content-switcher-item value="all">All</cds-content-switcher-item></cds-content-switcher>
+ <span class="step"><cds-button kind="ghost" size="md" tooltip-text="Earlier">ICON:chevron--left</cds-button><b>Nov 2026</b><cds-button kind="ghost" size="md" tooltip-text="Later" disabled>ICON:chevron--right</cds-button></span>
+ <span style="margin-left:auto"><cds-button kind="ghost" size="md">ICON:printer Print statement</cds-button></span>
+</div>
+
+<div class="kpis">
+ <div class="kpi main"><span>Total due Dec 25</span><b>$371.37</b><small><cds-shape-indicator kind="draft" label="Not due yet"></cds-shape-indicator></small></div>
+ <div class="kpi"><span>From Oct</span><b>$639.94</b><small>Paid in full Nov 14</small></div>
+ <div class="kpi"><span>Charged in Nov</span><b>$371.37</b><small>6 charges</small></div>
+ <div class="kpi"><span>Paid in Nov</span><b>$639.94</b><small>1 check</small></div>
+</div>
+
+<div class="two">
+<div class="dt">
+ <div class="tt"><h2>Statement, Nov 2026</h2><p>Not issued yet. It is issued on Dec 1.</p></div>
+ <cds-table size="md" use-zebra-styles><cds-table-head><cds-table-header-row>
+  <cds-table-header-cell is-sortable sort-direction="ascending">Date</cds-table-header-cell><cds-table-header-cell>Type</cds-table-header-cell><cds-table-header-cell>Receipt or check</cds-table-header-cell><cds-table-header-cell>Detail</cds-table-header-cell><cds-table-header-cell class="n">Amount</cds-table-header-cell><cds-table-header-cell></cds-table-header-cell></cds-table-header-row></cds-table-head>
+ <cds-table-body>STMT</cds-table-body></cds-table>
+</div>
+<div class="facts"><h3>Last 12 months</h3><dl>MONTHS</dl></div>
+</div>
+</div>
+
+<script src="../prototype/carbon-kit.js"></script>
+<script>
+document.querySelectorAll('cds-button,cds-overflow-menu').forEach(b=>{b.innerHTML=b.innerHTML.replace(/ICON:([a-z-]+)/,(m,n)=>CarbonKit.icon(n,16,b.textContent.trim()===m?'icon':'icon')||'')});
+</script>
+</body>
+</html>

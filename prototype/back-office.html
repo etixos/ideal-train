@@ -80,6 +80,30 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
 cds-breadcrumb{display:block;margin-bottom:8px}
 .ttl{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:16px}
 .ttl h1{font-size:28px;line-height:36px;font-weight:400;letter-spacing:0}
+.pacts{display:flex;align-items:center}
+.pmeta{display:flex;flex-wrap:wrap;gap:4px 24px;margin:-8px 0 16px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+.kpis{display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:16px}
+.kpis:has(> :nth-child(2):last-child){grid-template-columns:2fr 1fr 2fr}
+.kpi{display:flex;flex-direction:column;min-height:128px;min-width:0}
+.kpi span{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+.kpi b{font-size:28px;line-height:36px;font-weight:400;margin-top:8px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.kbig b{font-size:42px;line-height:50px;font-weight:300}
+.kpi small{margin-top:auto;padding-top:8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+.kpi.kbad{box-shadow:inset 3px 0 0 var(--cds-support-error,#da1e28)}
+.aging{background:var(--layer);padding:16px}
+.aging h3,.tt h2{font-size:16px;line-height:22px;font-weight:600;letter-spacing:0}
+.aging p,.tt p{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2);margin-top:2px}
+.abar{display:flex;height:24px;margin:16px 0 12px;background:var(--layer-accent)}.abar i{display:block}
+.alegend{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:12px;letter-spacing:.32px}.alegend span{display:flex;align-items:center;gap:8px}.alegend i{width:12px;height:12px;display:inline-block}
+.alegend b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.ag0{background:var(--cds-support-success,#24a148)}.ag1{background:#f1c21b}.ag2{background:#ff832b}.ag3{background:var(--cds-support-error,#da1e28)}
+.dtb cds-select{flex:none;align-self:center;padding:0 16px;inline-size:auto}
+.dtb:has(cds-select) cds-search{flex:1 1 0;inline-size:auto;min-width:160px}
+.tt{padding:16px 16px 12px}
+.csub{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.mcol h3{font-size:14px;font-weight:600;line-height:18px;padding:0 0 8px}
+@media (max-width:1100px){.agrid{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 cds-tabs{display:block;margin-bottom:-1px}
 .body{flex:1;min-height:0;display:flex;min-width:0}
 .pane{flex:1;overflow:auto;min-width:0;padding:24px 32px 32px;display:flex;flex-direction:column;gap:24px}
@@ -516,8 +540,8 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
  return MEMO.iss=l.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 // Carbon keeps an inline notification to a line or two, so it carries a short instruction. The full story is in Review.
 const tipOf=i=>{const k=i.key;return k.startsWith('os')?'Check the count, then look for an entry that is missing or on the wrong day. Review has the details.':k.startsWith('lot')?'Correct the register figure below. Review has the details.':k.startsWith('chg')?'Check the figures, then choose Verify again.':k.startsWith('dup')?'Open the second payment and choose Reverse.':k.startsWith('err')?'Find the signed slip, then open the charge and choose Move.':k.startsWith('sus')?'Open the charge. Choose Keep on this account, or Move.':i.what.startsWith('Payment is on')?'Open the payment and choose Move.':i.what.startsWith('Local Credit')?'Open the charge and choose Remove.':k.startsWith('deliv')?'When the invoice arrives, choose Enter invoice.':k.startsWith('flag:inv')?'Check it against the delivery slip, then choose Correct amount.':i.what.startsWith('Charge')?'Open the charge and choose Move.':'Open the payment and choose Check returned.'};
-const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-button title="${esc(i.what)} · ${esc(i.amt)}" subtitle="${esc(tipOf(i))}"`;
- return i.btn?`<cds-actionable-notification ${a} inline><cds-actionable-notification-button slot="action" ${on(i.go)}>Show</cds-actionable-notification-button></cds-actionable-notification>`:`<cds-inline-notification ${a}></cds-inline-notification>`};
+const alertHtml=i=>{const a=`class="inl" kind="warning" low-contrast hide-close-button title="${esc(i.what)} · ${esc(i.amt)}" subtitle="${esc(i.tip||tipOf(i))}"`;
+ return i.btn?`<cds-actionable-notification ${a} inline><cds-actionable-notification-button slot="action" ${on(i.go)}>${esc(i.bl||'Show')}</cds-actionable-notification-button></cds-actionable-notification>`:`<cds-inline-notification ${a}></cds-inline-notification>`};
 const dstat=d=>{const x=DAYS[d];return x.missing?'No report':x.status!=='Verified'?'Draft':Math.abs(T(d).expected-x.vexp)>.004?'Changed':'Verified'};
 const invStatus=o=>o.pending?'No invoice':o.paid?'Paid':o.due<TODAY?'Overdue':dn(o.due)-dn(TODAY)<=7?'Due soon':'Open';
 function receipts(d){const i=DATES.indexOf(d),Q=rng(1000+i),out=[];
@@ -556,7 +580,7 @@ const ro=()=>S.role==='viewer';
 let ACTS=[];
 const on=fn=>`data-a="${ACTS.push(fn)-1}"`;
 const TONE={Verified:'good',Paid:'good',Deposited:'good',Cleared:'good',Current:'good',OK:'good',
- Draft:'draft','Due soon':'warn','In bag':'warn','Past due':'warn',Review:'warn',Open:'warn',Low:'warn','No invoice':'warn','No reading':'warn','To count':'warn','Near limit':'warn','No report':'warn',Reversed:'warn',Changed:'warn',Out:'bad',
+ Draft:'draft','Due soon':'warn','In bag':'warn','Past due':'bad','Not due':'draft','Has a credit':'draft',Review:'warn',Open:'warn',Low:'warn','No invoice':'warn','No reading':'warn','To count':'warn','Near limit':'warn','No report':'warn',Reversed:'warn',Changed:'warn',Out:'bad',
  Overdue:'bad','Over 60 days':'bad',Void:'bad',Suspended:'warn','Closed, still owes':'warn',Closed:'draft',Returned:'bad',Issued:'good','Not issued':'draft','Changed since':'warn'};
 const SHAPE={good:'stable',warn:'medium',bad:'high',draft:'draft'};
 const pill=v=>TONE[v]?`<cds-shape-indicator kind="${SHAPE[TONE[v]]}" label="${esc(v)}"></cds-shape-indicator>`:esc(v);
@@ -574,7 +598,7 @@ function groups(){const ds=DATES.filter(inP),m=S.P.mode,len=m==='Month'||(m==='R
  ds.forEach(d=>{const k=d.slice(0,len);if(!map.has(k))map.set(k,[]);map.get(k).push(d)});
  return[...map].map(([k,days])=>({k,days,label:len===10?fdl(k):len===7?fm(k):k})).reverse()}
 function drill(k){S.sel=-1;if(k.length===4)S.P={...S.P,mode:'Year',key:k+(k===TODAY.slice(0,4)?TODAY.slice(4,7):'-12')};else S.P={...S.P,mode:'Month',key:k}}
-function go(id){if(!VIEWS[id])id='today';if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,inv:null,post:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
+function go(id){if(!VIEWS[id])id='today';if(id==='receivables'&&S.cur!=='receivables')S.P={...S.P,mode:'Month',key:TODAY.slice(0,7)};if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,inv:null,post:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
 function openInv(o,view){if(view)go(view);S.inv=o.id;S.sel=-1}
 function openDay(d){go('daily-reports');S.day=d;S.P={...S.P,mode:'Month',key:d.slice(0,7)}}
 function openAcct(id){go('receivables');S.acct=id}
@@ -860,35 +884,39 @@ function postRow(p,L,bal){const a=acct(p.acct),dead=L.dead.has(p.id),ch=p.kind==
   text:is?[['What happened',is.story],['What to do',is.how||'']]:[],
   acts:[ch&&!sus&&{l:'Open receipt',fn:()=>openRcpt(p.date)},sus&&{l:'Keep on this account',edit:1,fn:()=>{p.ok=1;toast(`Kept the ${$m(p.amt)} charge of ${fd(p.date)} on ${a.name}.`)}},!dead&&(ch||pay)&&{l:'Move',edit:1,fn:()=>moveForm(p)},!dead&&ch&&{l:'Edit',edit:1,fn:()=>editChargeForm(p)},!dead&&ch&&{l:'Remove',edit:1,fn:()=>removeForm(p)},
    !dead&&pay&&{l:'Change month',edit:1,fn:()=>pinForm(p)},!dead&&pay&&!POST.some(q=>q.of===p.id)&&{l:'Check returned',edit:1,fn:()=>returnForm(p)},!dead&&!ch&&p.kind!=='Reversal'&&{l:p.kind==='Late fee'?'Forgive fee':'Reverse',edit:1,fn:()=>reverse(p)}].filter(Boolean)}}
-// One account. Its months sit beside the chosen month, which is laid out as that month's statement.
-function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Months','Activity','Details']);
- const v={title:a.name,sub:a.no?'Account '+esc(a.no):'',pillTitle:acctStatus(a,L),alerts:issues().filter(i=>i.acct===a.id).map(i=>Object.assign({},i,{btn:1})),back:()=>{S.acct=null;S.tab=null;S.post=null},backLabel:'Local accounts',tabs:['Months','Activity','Details'],
-  acts:[{l:'Edit',edit:1,fn:()=>acctForm(a)},{l:'Credit',edit:1,fn:()=>creditForm(a.id)},{l:'New charge',edit:1,fn:()=>chargeForm(a.id)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(a.id)}]};
- if(tab==='Months'){useModes(['Month']);v.modes=['Month'];const mo=S.P.key,two=wide.matches,mm={};
+// One account. Opens on the month's statement. One primary action, Record payment, in the page header on every tab.
+function acctView(){const a=acct(S.acct),L=ledger(a.id),tab=useTab(['Statement','Activity','Details']);
+ const v={title:a.name,meta:[a.no?'Account '+a.no:'No account number',[a.contact,a.phone].filter(Boolean).join(', '),TERMS].filter(Boolean),pillTitle:acctStatus(a,L),alerts:issues().filter(i=>i.acct===a.id).map(i=>Object.assign({},i,{btn:1})),back:()=>{S.acct=null;S.tab=null;S.post=null},backLabel:'Local accounts',tabs:['Statement','Activity','Details'],
+  pageActs:a.err?[]:[{l:'New charge',edit:1,fn:()=>chargeForm(a.id)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(a.id)}],moreActs:[{l:'Credit',edit:1,fn:()=>creditForm(a.id)},{l:'Edit account',edit:1,fn:()=>acctForm(a)}]};
+ if(tab==='Statement'){useModes(['Month']);v.modes=['Month'];const mo=S.P.key,mm={},X=statement(a.id,mo),mn=MON[+mo.slice(5,7)-1],pm=MON[(+mo.slice(5,7)+10)%12];
   L.ps.forEach(p=>{if(L.dead.has(p.id)||p.amt<=0)return;const k=p.date.slice(0,7),m=mm[k]||(mm[k]={ch:0,left:0,late:0});m.ch+=p.amt});
   L.open.forEach(o=>{const m=mm[o.p.date.slice(0,7)];if(!m)return;m.left+=o.left;if(o.late>0&&!o.fee)m.late=1});
-  const mst=m=>m.left<.005?'Paid':m.late?'Past due':'Not due',lp=L.ps.filter(p=>p.kind==='Payment'&&!L.dead.has(p.id)).pop(),fees=r2(L.open.filter(o=>o.fee).reduce((n,o)=>n+o.left,0));
-  const tile=(lab,val,cap)=>`<cds-tile class="stat"><span>${lab}</span><b>${val}</b><small>${cap}</small></cds-tile>`;
-  const tiles=`<div class="stats">${tile('Owes',$m(Math.max(L.bal,0)),L.credit>.004?$m(L.credit)+' credit on the account':L.bal>.004?owedMonths(L).length+(owedMonths(L).length===1?' month':' months'):'Paid up')}${tile('Past due',$m(L.past),L.past>.004?'Due dates have passed':'None')}${tile('Late fees',$m(fees),fees>.004?'Not yet paid':'None')}${tile('Last paid',lp?fd(lp.date):'—',lp?`${$m(-lp.amt)}, ${(lp.method||'').toLowerCase()}`:'No payment yet')}</div>`;
-  const list=Object.keys(mm).sort().reverse().map(k=>{const m=mm[k],t=mst(m);return`<button type="button" class="mi" ${k===mo?'aria-current="true"':''} ${on(()=>{S.P={...S.P,key:k};S.post=null})}><span><b>${fm(k)}</b><b>${$m(m.ch)}</b></span><span><i>${m.left<.005?'Nothing left':$m(m.left)+' left'}</i>${TONE[t]?pill(t):`<i>${t}</i>`}</span></button>`}).join('')||'<div class="es"><h3>No charges yet</h3><p>Months show here once the account is charged.</p></div>';
-  const X=statement(a.id,mo),cell=(x,j)=>`<cds-table-cell class="${j===3?'num':''}">${esc(x)}</cds-table-cell>`,row=(c,fn,cls)=>`<cds-table-row class="${cls||''}${fn?' click':''}" ${fn?on(fn):''}>${c.map(cell).join('')}</cds-table-row>`,sel=p=>()=>{S.post=p.id},memo=p=>p.memo.trim();
-  const body=row(['','',X.fwd<-.004?'Credit forward':'Balance forward',$m(X.fwd)])
-   +X.corr.map(p=>row([fd(p.date),p.ref,'Correction to an earlier month'+(memo(p)?': '+memo(p):''),$m(p.amt)],sel(p))).join('')
-   +X.charges.map(p=>row([fd(p.date),p.ref.replace('Receipt ',''),p.memo,$m(p.amt)],sel(p))).join('')
-   +X.fees.concat(X.adj).map(p=>row([fd(p.date),p.ref,p.kind+(memo(p)?': '+memo(p):''),$m(p.amt)],sel(p))).join('')
-   +X.pays.map(p=>row([fd(p.date),p.ref,p.kind==='Payment'?'Payment, '+(p.method||'').toLowerCase():'Credit'+(memo(p)?': '+memo(p):''),$m(p.amt)],sel(p))).join('')
-   +row(['','',X.total>.004?`Total due by ${fd(X.due)}`:X.total<-.004?'Credit on the account':'Nothing due',$m(X.total)],null,'tot');
-  const lead=`<dl class="lead">${[['Previous balance',$m(r2(X.fwd+X.sum(X.corr)))],['Payments and credits',$m(-X.sum(X.pays))],['New charges and fees',$m(r2(X.sum(X.charges)+X.sum(X.fees)+X.sum(X.adj)))],[X.total>.004?'Total due '+fd(X.due):'Total due',$m(Math.max(X.total,0))]].map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl>`;
-  const det=`<div class="dhead"><div><p class="over">${X.iss?'Statement issued '+fd(X.iss.at):'Statement not issued yet'}</p><h2>${fm(mo)}</h2></div>${X.pastDue&&X.total>.004?pill('Past due'):''}<span class="sp"></span><cds-button kind="ghost" size="md" ${on(()=>{setTimeout(()=>window.print(),80)})}>Print statement</cds-button></div>
-   <div class="fmain"><p class="ponly">Diamond Stop · Statement of account · ${esc(a.name)}${a.no?' · Account '+esc(a.no):''}</p>${X.changed?'<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Changed since it was issued." subtitle="This reads as it was sent. Later changes show on the next statement as corrections."></cds-inline-notification>':''}${lead}
-   <div class="tw"><cds-table size="md" class="wrap" aria-label="Statement"><cds-table-head><cds-table-header-row>${['Date','Receipt or reference','Detail','Amount'].map((h,j)=>`<cds-table-header-cell class="${j===3?'num':''}">${h}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head><cds-table-body>${body}</cds-table-body></cds-table></div>
-   <p class="hint">${TERMS}. Click a line to see it, move it or correct it.${X.iss?' An issued statement keeps reading as it was sent.':''}</p></div>`;
-  v.html=tiles+(two?`<div class="fgrid"><div class="lcol"><nav class="mlist" aria-label="Months">${list}</nav></div><section class="det">${det}</section></div>`:`<div class="fgrid one"><section class="det solo">${det}</section></div>`);
+  const mst=m=>m.left<.005?'Paid':m.late?'Past due':'Not due';
+  const chg=r2(X.sum(X.charges)+X.sum(X.fees)+X.sum(X.adj)),paid=r2(-X.sum(X.pays)),fwd=r2(X.fwd+X.sum(X.corr)),tot=X.total;
+  const st=tot>.004?(X.pastDue?'Past due':'Not due'):tot<-.004?'Has a credit':'Paid';
+  v.kpis=[{main:1,bad:st==='Past due',l:tot>.004?'Total due '+fd(X.due):tot<-.004?'Credit on the account':'Nothing due',v:$m(Math.abs(tot)),ind:st},
+   {l:'From '+pm,v:$m(fwd),cap:fwd>.004&&paid>=fwd-.004?'Paid in full':fwd>.004?$m(r2(fwd-paid))+' still open':''},
+   {l:'Charged in '+mn,v:$m(chg),cap:nf(X.charges.length)+(X.charges.length===1?' charge':' charges')},
+   {l:'Paid in '+mn,v:$m(paid),cap:nf(X.pays.length)+(X.pays.length===1?' payment':' payments')}];
+  v.ctlRight=`<cds-button kind="ghost" size="md" ${on(()=>{setTimeout(()=>window.print(),80)})}>Print statement</cds-button>`;
+  const cell=(x,j)=>`<cds-table-cell class="${j===4?'num':''}">${esc(x)}</cds-table-cell>`,row=(c,fn,cls)=>`<cds-table-row class="${cls||''}${fn?' click':''}" ${fn?on(fn):''}>${c.map(cell).join('')}</cds-table-row>`,sel=p=>()=>{S.post=p.id},memo=p=>p.memo.trim();
+  const body=row(['','',X.fwd<-.004?'Credit forward':'Balance forward','From the '+pm+' statement',$m(X.fwd)],null,'pin')
+   +X.corr.map(p=>row([fd(p.date),'Correction',p.ref,'To an earlier month'+(memo(p)?': '+memo(p):''),$m(p.amt)],sel(p))).join('')
+   +X.charges.map(p=>row([fd(p.date),'Charge',p.ref.replace('Receipt ',''),p.memo,$m(p.amt)],sel(p))).join('')
+   +X.fees.concat(X.adj).map(p=>row([fd(p.date),p.kind,p.ref,memo(p),$m(p.amt)],sel(p))).join('')
+   +X.pays.map(p=>row([fd(p.date),p.kind==='Payment'?'Payment':'Credit',p.ref,p.kind==='Payment'?(p.method||''):memo(p),$m(p.amt)],sel(p))).join('')
+   +row(['','','',tot>.004?`Total due ${fd(X.due)}`:tot<-.004?'Credit on the account':'Nothing due',$m(tot)],null,'tot');
+  const months=Object.keys(mm).sort().reverse().slice(0,12).map(k=>{const m=mm[k],t=mst(m);return`<button type="button" class="mi" ${k===mo?'aria-current="true"':''} ${on(()=>{S.P={...S.P,key:k};S.post=null})}><span><b>${fm(k)}</b><b>${$m(m.ch)}</b></span><span><i>${m.left<.005?'Nothing left':$m(m.left)+' left'}</i>${pill(t)}</span></button>`}).join('')||'<div class="es"><h3>No charges yet</h3><p>Months show here once the account is charged.</p></div>';
+  v.html=`<div class="agrid"><div class="dt"><div class="tt"><h2>Statement, ${fm(mo)}</h2><p>${X.iss?'Issued '+fd(X.iss.at)+'. It keeps reading as it was sent.':mo===TODAY.slice(0,7)?'Not issued yet. It is issued on '+fd(monthAdd(mo,1)+'-01')+'.':'Not issued yet.'} Click a line to see it, move it or correct it.</p></div>
+   <p class="ponly">Diamond Stop, statement of account, ${esc(a.name)}${a.no?', account '+esc(a.no):''}</p>${X.changed?'<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Changed since it was issued." subtitle="Later changes show on the next statement as corrections."></cds-inline-notification>':''}
+   <div class="tw"><cds-table size="md" class="wrap" use-zebra-styles aria-label="Statement"><cds-table-head><cds-table-header-row>${['Date','Type','Receipt or check','Detail','Amount'].map((h,j)=>`<cds-table-header-cell class="${j===4?'num':''}">${h}</cds-table-header-cell>`).join('')}</cds-table-header-row></cds-table-head><cds-table-body>${body}</cds-table-body></cds-table></div></div>
+   <div class="mcol"><h3>Last 12 months</h3><nav class="mlist" aria-label="Months">${months}</nav></div></div>`;
   if(S.post!=null&&POST[S.post]&&POST[S.post].acct===a.id)v.pinsp=()=>postRow(POST[S.post],L)}
  else if(tab==='Activity'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[from]=pRange();let bal=0;const rows=[];
   L.ps.forEach(p=>{if(p.date<from)bal=r2(bal+p.amt)});rows.push({c:['','Balance forward','','','',$m(bal)],pin:1});
   L.ps.filter(p=>inP(p.date)).forEach(p=>{bal=r2(bal+p.amt);const b=bal;rows.push({c:[fd(p.date),p.kind+(L.dead.has(p.id)&&p.kind!=='Reversal'?' (reversed)':''),p.ref,p.memo,$m(p.amt),$m(b)],insp:()=>postRow(p,L,b)})});
-  v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.menu=1;v.note='Every entry on the account in date order, with the balance after each. Nothing is deleted: a removed entry and what removed it both stay.'}
+  v.ttitle=`Activity, ${S.P.mode==='All'?'all years':pLabel()}`;v.tdesc='Every entry in date order, with the balance after each. A removed entry and what removed it both stay.';
+  v.cols=[['Date'],['Type'],['Reference'],['Detail'],N('Amount'),N('Balance')];v.rows=rows;v.menu=1}
  else{const fact=(k,x)=>x==null||x===''?'':`<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`,grp=(t,h)=>`<div class="facts"><h3>${t}</h3><dl>${h}</dl></div>`,sn={active:'Active',suspended:'Suspended: no new charges',closed:'Closed'}[a.st];
   v.html=`<div class="fpage"><div class="frail">${grp('Account',fact('Register account number',a.no||'—')+fact('Status',sn+(a.since&&a.st!=='active'?' since '+fd(a.since):''))+fact('Reason',a.st!=='active'?a.why:'')+fact('Credit limit',a.limit?`${$m(a.limit)}, ${Math.max(0,Math.round(L.bal/a.limit*100))}% used`:'None set')+fact('Terms',TERMS))}
    ${grp('Contact',fact('Contact',a.contact||'—')+fact('Phone',a.phone||'—')+fact('Email',a.email||'—'))}</div>
@@ -1026,35 +1054,42 @@ const VIEWS={
      linesTitle:'Stock since the last count',lines:[[`Counted ${fd(i.count.date)}`,nf(i.count.qty)],['Received','+'+nf(k.rec)],['Sold','−'+nf(k.sold)],['On hand',nf(k.on)]].concat(i.hist.length>1?i.hist.map(h=>['Price from '+fd(h.from),$m(h.price)]):[]),
      acts:[{l:'Edit',edit:1,fn:()=>itemForm(i)},{l:'Count',edit:1,fn:()=>countForm(i)},{l:'Receive',pri:1,edit:1,fn:()=>receiveForm(i)}]})}}),
    menu:1,acts:[{l:'New item',pri:1,edit:1,fn:()=>itemForm(null)}],note:'On hand = last count + received − sold. Units sold come from each day’s department sales, so editing a daily report moves stock too.'}},
- receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Charges','Payments','Statements']),cur=TODAY.slice(0,7),mn=MON[+cur.slice(5,7)-1],live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
-  const v={title:'Local accounts',tabs:['Accounts','Charges','Payments','Statements']};
-  if(tab==='Accounts'){const f=S.af||'open',all=ACCTS.map(a=>({a,L:ledger(a.id)})),inMo=(k,id)=>POST.filter(p=>p.kind===k&&p.date.startsWith(cur)&&(!id||p.acct===id)&&live(p));
-   v.stats=[[$m(all.reduce((n,x)=>n+x.L.bal,0)),'Owed to the store'],[$m(all.reduce((n,x)=>n+x.L.past,0)),'Past due'],[$m(tot(inMo('Charge'))),'Charged in '+mn],[$m(-tot(inMo('Payment'))),'Collected in '+mn]];
-   v.ctlx=`<cds-content-switcher value="${f}" size="sm" style="inline-size:480px" aria-label="Show accounts">${[['open','Open'],['suspended','Suspended'],['closed','Closed'],['all','All']].map(o=>`<cds-content-switcher-item value="${o[0]}" ${on(()=>{S.af=o[0];S.sel=-1})}>${o[1]}</cds-content-switcher-item>`).join('')}</cds-content-switcher>`;
-   v.cols=[['Account'],['Number'],N('Charged in '+mn),N('Past due'),N('Balance'),['Last payment'],['Status']];
-   v.rows=all.filter(x=>f==='all'||(f==='open'?x.a.st!=='closed'||Math.abs(x.L.bal)>.004:x.a.st===f)).sort((x,y)=>(x.a.err?1:0)-(y.a.err?1:0)).map(({a,L})=>{const lp=L.ps.filter(p=>p.kind==='Payment'&&!L.dead.has(p.id)).pop();
-    return{c:[a.name,a.no||'—',$m(tot(inMo('Charge',a.id))),$m(L.past),$m(L.bal),lp?fd(lp.date):'—',acctStatus(a,L)],on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q='';S.P={...S.P,mode:'Month',key:cur}}}});
-   v.acts=[{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}];
-   v.note='Click an account for its months, activity and details. Suspended and closed accounts take no new charges; payments and credits are still accepted. A closed account that still owes stays under Open.';
-   v.empty={title:f==='closed'?'No closed accounts':f==='suspended'?'No suspended accounts':'No accounts',body:'Choose another group above.'}}
-  else if(tab==='Charges'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const l=POST.filter(p=>p.kind==='Charge'&&inP(p.date)).sort(desc),lv=l.filter(live);
-   v.stats=[[$m(tot(lv)),'Charged, '+per()],[nf(lv.length),'Charges'],[$m(tot(lv.filter(p=>acct(p.acct).err))),'On Account Error']];
-   v.cols=[['Date'],['Account'],['Receipt'],['Detail'],['Source'],N('Amount'),['Status']];v.menu=1;
-   v.rows=l.map(p=>{const L=ledger(p.acct);return{c:[fd(p.date),acct(p.acct).name,p.ref.replace('Receipt ',''),p.memo,srcOf(p),$m(p.amt),chStatus(p,L)],insp:()=>postRow(p,L)}});
-   v.acts=[{l:'New charge',pri:1,edit:1,fn:()=>chargeForm(null)}];v.note='Every Local Credit charge in the period, on every account. A charge that was moved, corrected or removed stays in the list with that status and is left out of the totals.';
-   v.empty={title:'No charges in this period',body:'Choose another month or year.',act:{l:'New charge',edit:1,fn:()=>chargeForm(null)}}}
-  else if(tab==='Payments'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const l=POST.filter(p=>(p.kind==='Payment'||p.kind==='Credit')&&inP(p.date)).sort(desc),lv=l.filter(live);
-   v.stats=[[$m(-tot(lv.filter(p=>p.kind==='Payment'))),'Collected, '+per()],[nf(lv.filter(p=>p.kind==='Payment').length),'Payments'],[$m(-tot(lv.filter(p=>p.kind==='Credit'))),'Credits given']];
-   v.cols=[['Date'],['Account'],['Paid by'],['Check or reference'],['Paid toward'],['Source'],N('Amount'),['Status']];v.menu=1;
-   v.rows=l.map(p=>{const L=ledger(p.acct);return{c:[fd(p.date),acct(p.acct).name,p.kind==='Credit'?'Credit':p.method||'—',p.ref||'—',paidToward(p,L),srcOf(p),$m(-p.amt),payStatus(p,L)||'—'],insp:()=>postRow(p,L)}});
-   v.acts=[{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}];v.note='Every payment and credit in the period, on every account. A payment pays the oldest month first unless it was told otherwise.';
-   v.empty={title:'No payments in this period',body:'Choose another month or year.',act:{l:'Record payment',edit:1,fn:()=>payForm(null)}}}
-  else{useModes(['Month']);v.modes=['Month'];const mo=S.P.key,l=ACCTS.filter(a=>!a.err).map(a=>[a,statement(a.id,mo)]).filter(x=>x[1].has),iss=l.filter(x=>x[1].iss),todo=mo<cur&&ACCTS.some(a=>!a.err&&!stmtOf(a.id,mo));
-   v.stats=[[$m(l.reduce((n,x)=>n+Math.max(x[1].total,0),0)),'Total due, '+fm(mo)],[String(l.length),'Statements'],[!iss.length?'Not issued':iss.length<l.length?`${iss.length} of ${l.length} issued`:'Issued '+fd(iss[0][1].iss.at),'Status']];
-   v.cols=[['Account'],['Number'],N('Previous balance'),N('Charges'),N('Fees'),N('Payments'),N('Total due'),['Status']];
-   v.rows=l.map(([a,X])=>({c:[a.name,a.no||'—',$m(r2(X.fwd+X.sum(X.corr))),$m(X.sum(X.charges)),$m(r2(X.sum(X.fees)+X.sum(X.adj))),$m(-X.sum(X.pays)),$m(X.total),X.iss?(X.changed?'Changed since':'Issued'):'Not issued'],on:()=>{S.acct=a.id;S.tab='Months';S.sel=-1;S.q=''}}));
-   v.acts=(mo===cur?[{l:'Add late fees',edit:1,fn:lateFees}]:[]).concat(todo?[{l:'Issue statements',pri:1,edit:1,fn:()=>issueStatements(mo)}]:[]);
-   v.note=`One statement for each account with a balance or activity in ${fm(mo)}. ${TERMS}. Click one to open and print it. `+(mo===cur?'This month is still open, so its statements cannot be issued yet.':'Once issued, a statement keeps reading as it was sent; later changes show on the next one as corrections.');
+ receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Activity','Statements']),live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
+  const v={title:'Local accounts',tabs:['Accounts','Activity','Statements'],pageActs:[{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}]};
+  const err=ACCTS.find(a=>a.err),EL=err&&ledger(err.id);
+  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} ${EL.open.length===1?'charge is':'charges are'} on Account Error`,amt:$m(EL.bal),tip:'The register took them without an account. Say whose they are.',go:()=>openAcct(err.id),btn:1,bl:'Assign charges'}];
+  if(tab==='Accounts'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[a0,b0]=pRange(),f=S.af||'open',now=b0>=TODAY,end=now?TODAY:b0,y=S.P.key.slice(0,4);
+   const before=S.P.mode==='Month'?MON[(+S.P.key.slice(5,7)+10)%12]:S.P.mode==='Year'?String(+y-1):'before',endL=now?'now':S.P.mode==='Month'?'end of '+MON[+S.P.key.slice(5,7)-1]:'end of '+y;
+   const at=(L,d)=>r2(L.ps.reduce((n,p)=>p.date<=d?n+p.amt:n,0)),inP2=p=>p.date>=a0&&p.date<=end;
+   const all=ACCTS.map(a=>{const L=ledger(a.id),ps=L.ps.filter(p=>!L.dead.has(p.id)&&inP2(p));return{a,L,fr:at(L,add(a0,-1)),ch:r2(ps.filter(p=>p.amt>0).reduce((n,p)=>n+p.amt,0)),pd:r2(-ps.filter(p=>p.amt<0).reduce((n,p)=>n+p.amt,0)),nc:ps.filter(p=>p.kind==='Charge').length,np:ps.filter(p=>p.kind==='Payment').length,ow:at(L,end)}});
+   const cust=all.filter(x=>!x.a.err),owed=r2(all.reduce((n,x)=>n+x.ow,0)),past=r2(cust.reduce((n,x)=>n+x.L.past,0)),pastN=cust.filter(x=>x.L.past>.004).length,eo=err?all.find(x=>x.a.err).ow:0;
+   v.kpis=[{main:1,l:'Owed to the store, '+endL,v:$m(owed),cap:`${$m(r2(owed-eo))} on ${cust.filter(x=>Math.abs(x.ow)>.004).length} accounts`+(Math.abs(eo)>.004?`, ${$m(eo)} on Account Error`:'')},
+    {l:'Past due now',v:$m(past),bad:past>.004,ind:past>.004?{t:'Past due',l:pastN+(pastN===1?' account':' accounts')}:null,cap:past>.004?'':'No account is past due'},
+    {l:'Charged, '+per(),v:$m(cust.reduce((n,x)=>n+x.ch,0)),cap:nf(cust.reduce((n,x)=>n+x.nc,0))+' charges'},
+    {l:'Collected, '+per(),v:$m(cust.reduce((n,x)=>n+x.pd,0)),cap:nf(cust.reduce((n,x)=>n+x.np,0))+' payments'}];
+   const ag=[0,1,2,3].map(i=>r2(cust.reduce((n,x)=>n+x.L.age[i],0))),agt=ag.reduce((n,x)=>n+x,0);
+   if(agt>.004)v.html=`<div class="aging"><h3>How old the balances are</h3><p>Charges still open today, by days past the due date</p><div class="abar">${ag.map((x,i)=>x>.004?`<i class="ag${i}" style="flex:${x}"></i>`:'').join('')}</div><div class="alegend">${['Not due yet','1 to 30 days','31 to 60 days','Over 60 days'].map((l,i)=>`<span><i class="ag${i}"></i>${l} <b>${$m(ag[i])}</b></span>`).join('')}</div></div>`;
+   v.ttitle=`Accounts, ${per()}`;v.tdesc=`Brought forward, what was charged and paid ${S.P.mode==='All'?'in all':'in '+per()}, and what is owed ${endL}.`;
+   v.tools=`<cds-select id="astat" inline label-text="Show" value="${f}">${[['open','Open accounts'],['suspended','Suspended'],['closed','Closed'],['all','All accounts']].map(o=>`<cds-select-item value="${o[0]}">${o[1]}</cds-select-item>`).join('')}</cds-select>`;
+   v.cols=[['Account'],N('From '+before),N('Charged'),N('Paid'),N('Owes '+endL),N('Past due now'),['Status']];
+   const shown=cust.filter(x=>f==='all'||(f==='open'?x.a.st!=='closed'||Math.abs(x.L.bal)>.004:x.a.st===f));
+   v.rows=shown.map(({a,L,fr,ch,pd,ow})=>({c:[a.name,$m(fr),$m(ch),$m(pd),$m(ow),L.past>.004?$m(L.past):'—',acctStatus(a,L)==='Current'&&L.bal<-.004?'Has a credit':acctStatus(a,L)],sub0:a.no?'Account '+a.no:'',on:()=>{S.acct=a.id;S.tab=null;S.sel=-1;S.q='';S.P={...S.P,mode:'Month'}}}))
+    .concat(shown.length?[{c:[nf(shown.length)+(shown.length===1?' account':' accounts'),...['fr','ch','pd','ow'].map(k=>$m(shown.reduce((n,x)=>n+x[k],0))),$m(shown.reduce((n,x)=>n+x.L.past,0)),''],tot:1}]:[]);
+   v.empty={title:f==='closed'?'No closed accounts':f==='suspended'?'No suspended accounts':'No accounts',body:'Choose another group in Show.'}}
+  else if(tab==='Activity'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const ty=S.atype||'all',l=POST.filter(p=>(p.kind==='Charge'||p.kind==='Payment'||p.kind==='Credit')&&inP(p.date)&&(ty==='all'||(ty==='charges'?p.kind==='Charge':p.kind!=='Charge'))).sort(desc),lv=l.filter(live);
+   const all=POST.filter(p=>inP(p.date)&&live(p)),ch=all.filter(p=>p.kind==='Charge'),py=all.filter(p=>p.kind==='Payment'),cr=all.filter(p=>p.kind==='Credit');
+   v.kpis=[{main:1,l:'Charged, '+per(),v:$m(tot(ch)),cap:nf(ch.length)+' charges'},{l:'Collected, '+per(),v:$m(-tot(py)),cap:nf(py.length)+' payments'},{l:'Credits given',v:$m(-tot(cr)),cap:nf(cr.length)+' credits'},{l:'Charged to Account Error',v:$m(tot(ch.filter(p=>acct(p.acct).err))),bad:ch.some(p=>acct(p.acct).err&&ledger(p.acct).open.some(o=>o.p.id===p.id)),cap:'Waiting for an account'}];
+   v.ttitle=`Charges and payments, ${per()}`;v.tdesc='On every account. A moved, corrected or removed entry stays, marked, and is left out of the totals.';
+   v.tools=`<cds-select id="atype" inline label-text="Show" value="${ty}">${[['all','Everything'],['charges','Charges'],['payments','Payments and credits']].map(o=>`<cds-select-item value="${o[0]}">${o[1]}</cds-select-item>`).join('')}</cds-select>`;
+   v.cols=[['Date'],['Account'],['Type'],['Receipt or check'],['Detail'],['Source'],N('Amount'),['Status']];v.menu=1;
+   v.rows=l.map(p=>{const L=ledger(p.acct),c=p.kind==='Charge';return{c:[fd(p.date),acct(p.acct).name,p.kind,(p.ref||'—').replace('Receipt ',''),c?p.memo:p.kind==='Credit'?p.memo:(p.method||'')+(paidToward(p,L)!=='—'?', for '+paidToward(p,L):''),srcOf(p),$m(p.amt),(c?chStatus(p,L):payStatus(p,L))||'—'],insp:()=>postRow(p,L)}});
+   v.empty={title:ty==='charges'?'No charges in this period':ty==='payments'?'No payments in this period':'Nothing in this period',body:'Choose another month or year.'}}
+  else{useModes(['Month']);v.modes=['Month'];const cur=TODAY.slice(0,7),mo=S.P.key,l=ACCTS.filter(a=>!a.err).map(a=>[a,statement(a.id,mo)]).filter(x=>x[1].has),iss=l.filter(x=>x[1].iss),todo=mo<cur&&ACCTS.some(a=>!a.err&&!stmtOf(a.id,mo));
+   v.kpis=[{main:1,l:'Total due, '+fm(mo),v:$m(l.reduce((n,x)=>n+Math.max(x[1].total,0),0)),cap:nf(l.length)+' statements'},{l:'Issued',v:!iss.length?'Not yet':iss.length<l.length?`${iss.length} of ${l.length}`:fd(iss[0][1].iss.at),cap:mo===cur?'Issued on '+fd(monthAdd(mo,1)+'-01'):''}];
+   v.ttitle=`Statements, ${fm(mo)}`;v.tdesc=`One for each account with a balance or activity. ${TERMS}. Click one to open and print it.`;
+   v.cols=[['Account'],N('From '+MON[(+mo.slice(5,7)+10)%12]),N('Charges'),N('Fees'),N('Payments'),N('Total due'),['Status']];
+   v.rows=l.map(([a,X])=>({c:[a.name,$m(r2(X.fwd+X.sum(X.corr))),$m(X.sum(X.charges)),$m(r2(X.sum(X.fees)+X.sum(X.adj))),$m(-X.sum(X.pays)),$m(X.total),X.iss?(X.changed?'Changed since':'Issued'):'Not issued'],sub0:a.no?'Account '+a.no:'',on:()=>{S.acct=a.id;S.tab='Statement';S.sel=-1;S.q=''}}));
+   v.acts=(mo===cur?[{l:'Add late fees',edit:1,fn:lateFees}]:[]).concat(todo?[{l:'Issue statements',edit:1,fn:()=>issueStatements(mo)}]:[]);
    v.empty={title:'No statements for this month',body:'No account had a balance or activity.'}}
   return v},
  deposits(){useModes(['Month','Year','All']);const ds=DATES.filter(inP).reverse(),st=d=>{const x=DAYS[d];return x.counted==null?'To count':x.bank.cleared?'Cleared':x.bank.taken?'Deposited':'In bag'};
@@ -1106,21 +1141,27 @@ function render(){ACTS=[];CHARTS=[];MEMO={};reindex();const K=window.CarbonKit,i
  const step=(label,fn,a,b)=>`<span class="step"><cds-button kind="ghost" size="sm" tooltip-text="${a}" ${on(()=>fn(-1))}>${ic('chevron--left','icon')}</cds-button><b>${label}</b><cds-button kind="ghost" size="sm" tooltip-text="${b}" ${on(()=>fn(1))}>${ic('chevron--right','icon')}</cds-button></span>`;
  const dp=(id,label,val)=>`<cds-date-picker id="${id}" date-format="m/d/Y" value="${val}" min-date="${mdy(START)}" max-date="${mdy(TODAY)}"><cds-date-picker-input kind="single" label-text="${label}" placeholder="mm/dd/yyyy" size="sm"></cds-date-picker-input></cds-date-picker>`;
  $('bar').innerHTML=(v.back||v.crumbs?`<cds-breadcrumb no-trailing-slash>${(v.crumbs||[[v.backLabel,v.back]]).map(c=>`<cds-breadcrumb-item><cds-breadcrumb-link href="#${S.cur}" ${on(c[1])}>${esc(c[0])}</cds-breadcrumb-link></cds-breadcrumb-item>`).join('')}<cds-breadcrumb-item>${esc(v.title)}</cds-breadcrumb-item></cds-breadcrumb>`:'')
-  +`<div class="ttl"><h1>${esc(v.title)}</h1>${v.sub?`<span class="hint">${v.sub}</span>`:''}${v.pillTitle?pill(v.pillTitle):''}${view?'<cds-tag type="cool-gray" size="md">View only</cds-tag>':''}</div>`
+  +`<div class="ttl"><h1>${esc(v.title)}</h1>${v.sub?`<span class="hint">${v.sub}</span>`:''}${v.pillTitle?pill(v.pillTitle):''}${view?'<cds-tag type="cool-gray" size="md">View only</cds-tag>':''}${v.pageActs?`<span class="sp"></span><span class="pacts">${v.pageActs.map(a=>`<cds-button kind="${a.pri?'primary':'tertiary'}" size="md" ${a.edit&&view?'disabled':on(a.fn)}>${esc(a.l)}</cds-button>`).join('')}${v.moreActs?moreMenu(v.moreActs,view):''}</span>`:''}</div>${v.meta?`<p class="pmeta">${v.meta.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''}`
   +(v.tabs?`<cds-tabs value="${esc(S.tab)}">${v.tabs.map(t=>`<cds-tab value="${esc(t)}" ${on(()=>{S.tab=t;S.sel=-1;S.q='';S.inv=null})}>${t}</cds-tab>`).join('')}</cds-tabs>`:'');
  let c=v.ctlx||'';
  if(v.modes){if(v.modes.length>1)c+=`<cds-content-switcher value="${S.P.mode}" size="sm" style="inline-size:${v.modes.length*88}px">${v.modes.map(m=>`<cds-content-switcher-item value="${m}" ${on(()=>{S.P.mode=m;S.sel=-1})}>${m}</cds-content-switcher-item>`).join('')}</cds-content-switcher>`;
   if(S.P.mode==='Range')c+=dp('ra','From',S.P.a)+dp('rb','To',S.P.b);else if(S.P.mode!=='All')c+=step(pLabel(),pStep,'Earlier','Later')}
+ if(v.ctlRight)c+='<span class="sp"></span>'+v.ctlRight;
  if(v.dayCtl)c+=dp('dd','Date',S.D)+step(DOW[dow(S.D)],dStep,'Day before','Day after')+(S.D!==TODAY?`<cds-button kind="ghost" size="sm" ${on(()=>{S.D=TODAY;S.sel=-1})}>Today</cds-button>`:'');
  const acts=(v.acts||[]).map(a=>btn(a)).join('');
  if(!v.rows&&acts)c+='<span class="sp"></span>'+(v.acts||[]).map(a=>btn(a,'md')).join('');
- let b=(REAL?`<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Real figures, copied from Reports on ${esc(fdl(META.real.copiedAt.slice(0,10)))}." subtitle="Changes here do not reach Reports."></cds-inline-notification>`:'')+(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.html||'');
+ let b=(REAL?`<cds-inline-notification class="inl" kind="info" low-contrast hide-close-button title="Real figures, copied from Reports on ${esc(fdl(META.real.copiedAt.slice(0,10)))}." subtitle="Changes here do not reach Reports."></cds-inline-notification>`:'')+(c?`<div class="ctl">${c}</div>`:'')+(v.alerts||[]).map(alertHtml).join('')+(v.kpis?kpiHtml(v.kpis):'')+(v.html||'');
  if(v.rows)b+=(v.stats?`<div class="stats">${v.stats.map(x=>`<cds-tile class="stat"><span>${esc(x[1])}</span><b>${esc(x[0])}</b></cds-tile>`).join('')}</div>`:'')+(v.chart||'')+
-   `<div class="dt"><div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${acts}</div>
+   `<div class="dt">${v.ttitle?`<div class="tt"><h2>${esc(v.ttitle)}</h2>${v.tdesc?`<p>${esc(v.tdesc)}</p>`:''}</div>`:''}<div class="dtb">${v.plain?(v.pre||'<span class="sp"></span>'):`<cds-search id="search" size="lg" placeholder="Search" label-text="Search" value="${esc(S.q)}"></cds-search>`}${v.tools||''}${acts}</div>
    <div class="tw"><cds-table size="md" class="${v.wrap?'wrap':''}"><cds-table-head><cds-table-header-row>${v.cols.map((x,j)=>`<cds-table-header-cell class="${x[1]?'num':''}" is-sortable data-i="${j}" sort-direction="${S.sort&&S.sort.scope===sortScope()&&S.sort.i===j?S.sort.dir:'none'}">${x[0]}</cds-table-header-cell>`).join('')}${v.menu?'<cds-table-header-cell class="ofm"><span class="vh">Actions</span></cds-table-header-cell>':''}</cds-table-header-row></cds-table-head>
    <cds-table-body id="tb"></cds-table-body></cds-table></div><div id="after"></div></div><div id="notes"></div>`;
  $('body').innerHTML=`<div class="pane">${b}</div>`;
  drawRows(v);drawCharts()}
+// Key figures: the most important one is the largest, top left. A figure that needs action gets the error edge and a status shape.
+function kpiHtml(l){return`<div class="kpis">${l.map(k=>{const ind=k.ind&&(typeof k.ind==='string'?{t:k.ind,l:k.ind}:k.ind);return`<cds-tile class="kpi${k.main?' kbig':''}${k.bad?' kbad':''}"><span>${esc(k.l)}</span><b>${esc(k.v)}</b><small>${ind?`<cds-shape-indicator kind="${SHAPE[TONE[ind.t]]||'draft'}" label="${esc(ind.l)}"></cds-shape-indicator>`:esc(k.cap||'')}</small></cds-tile>`}).join('')}</div>`}
+// Page actions past the first two go in an overflow menu beside them.
+function moreMenu(l,view){const K=window.CarbonKit,icn=K?K.icon('overflow-menu--vertical',16,'icon').replace('<svg ','<svg class="cds--overflow-menu__icon" '):'';
+ return`<cds-overflow-menu enable-v12-overflowmenu size="md" menu-alignment="bottom-end">${icn}<span slot="tooltip-content">More actions</span><cds-menu>${l.map(a=>`<cds-menu-item label="${esc(a.l)}" ${a.edit&&view?'disabled':on(a.fn)}></cds-menu-item>`).join('')}</cds-menu></cds-overflow-menu>`}
 // Carbon's empty state: title, one line of body text, one action, left aligned. A search with no match offers to clear it.
 function emptyState(v,view){const e=S.q?{title:'No results',body:`Nothing matches “${S.q}”. Check the spelling or search for something else.`,act:{l:'Clear search',fn:()=>{S.q='';S.sel=-1}}}:v.empty||{title:'Nothing here yet',body:'Entries show here once they are made.'};
  const a=e.act&&!(e.act.edit&&view)?`<cds-button kind="tertiary" size="md" ${on(e.act.fn)}>${esc(e.act.l)}</cds-button>`:'';
@@ -1136,7 +1177,7 @@ function drawRows(v){const ip=$('insp'),view=ro();let s=null;
  if(v.rows){const q=S.q.toLowerCase();let rows=v.rows.map((r,i)=>[r,i]).filter(([r])=>!q||r.c.join(' ').toLowerCase().includes(q));
   rows=sortRows(v,rows);
   const total=rows.length,PS=v.plain?1e9:S.ps,pages=Math.max(1,Math.ceil(total/PS)),vk=[S.cur,S.tab,S.acct,S.vendor,S.day,S.D,S.P.mode,S.P.key,S.P.a,S.P.b,S.q,S.ps,S.sort&&S.sort.i,S.sort&&S.sort.dir].join('|');if(vk!==S.vk){S.vk=vk;S.page=0}if(S.page>=pages)S.page=pages-1;rows=rows.slice(S.page*PS,S.page*PS+PS);
-  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>`}).join('');
+  $('tb').innerHTML=rows.map(([r,i])=>{const click=r.on||r.insp;return`<cds-table-row class="${click?'click':''} ${r.tot?'tot':''}" ${i===S.sel?'selected':''} ${click?on(r.on||(()=>{S.sel=i})):''}>${r.c.map((x,j)=>`<cds-table-cell class="${v.cols[j][1]?'num':''}">${pill(x)}${j===0&&r.sub0?`<span class="csub">${esc(r.sub0)}</span>`:''}</cds-table-cell>`).join('')}${v.menu?rowMenu(r,view):''}</cds-table-row>`}).join('');
   $('after').innerHTML=(rows.length?'':emptyState(v,view))+
    (total>25&&!v.plain?`<cds-pagination id="pg" page="${S.page+1}" page-size="${PS}" total-items="${total}" size="md">${[25,50,100].map(n=>`<cds-select-item value="${n}">${n}</cds-select-item>`).join('')}</cds-pagination>`:'');
   $('notes').innerHTML=(S.q?`<p class="hint">${nf(total)} result${total===1?'':'s'} for “${esc(S.q)}”.</p>`:'')+(v.note?`<p class="hint">${esc(v.note)}</p>`:'');
@@ -1172,7 +1213,7 @@ document.addEventListener('cds-table-header-cell-sort',e=>{const h=e.target;if(!
 document.addEventListener('cds-search-input',e=>{if(e.target.id==='search'){S.q=(e.detail&&e.detail.value)||'';S.sel=-1;MEMO={};const v=VIEWS[S.cur]();if(v.parts)for(const k in v.parts){const el=$(k);if(el)el.innerHTML=v.parts[k]}else drawRows(v)}});
 document.addEventListener('cds-pagination-changed-current',e=>{S.page=e.detail.page-1;render()});
 document.addEventListener('cds-page-sizes-select-changed',e=>{S.ps=+e.detail.pageSize||50;render()});
-document.addEventListener('cds-select-selected',e=>{if(e.target.id==='subj'){S.subj=e.detail.value;render()}});
+document.addEventListener('cds-select-selected',e=>{if(e.target.id==='subj'){S.subj=e.detail.value;render()}else if(e.target.id==='astat'){S.af=e.detail.value;S.sel=-1;render()}else if(e.target.id==='atype'){S.atype=e.detail.value;S.sel=-1;render()}});
 document.addEventListener('cds-date-picker-changed',e=>{const t=e.target,d=e.detail&&e.detail.selectedDates&&e.detail.selectedDates[0];if(!d||!['dd','ra','rb'].includes(t.id))return;
  const v=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());if(v<START||v>TODAY)return;
  if(t.id==='dd'){if(v===S.D)return;S.D=v;S.sel=-1}else{const k=t.id==='ra'?'a':'b';if(S.P[k]===v)return;S.P[k]=v;if(S.P.a>S.P.b)S.P[k==='a'?'b':'a']=v}render()});

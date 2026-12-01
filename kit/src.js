@@ -25,6 +25,7 @@ import '@carbon/web-components/es/components/shape-indicator/index.js';
 import '@carbon/web-components/es/components/badge-indicator/index.js';
 import '@carbon/web-components/es/components/skip-to-content/index.js';
 import '@carbon/web-components/es/components/tag/index.js';
+import '@carbon/web-components/es/components/toggle-tip/index.js';
 import '@carbon/web-components/es/components/menu/index.js';
 
 // The official White theme values (carbon-design-system/carbon, @carbon/themes), written out as CSS variables.

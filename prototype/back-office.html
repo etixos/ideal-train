@@ -297,11 +297,11 @@ const ACCTS=[
  {id:'cat',name:'Cat Spring Hauling',contact:'Sam Lind',phone:'979-555-0168',limit:2500,b:'bad',n:[2,5],g:'Diesel',st:'suspended',since:'2026-11-20',why:'Three months behind'},
  {id:'vfd',name:'Mill Creek VFD',contact:'Chief Hale',phone:'979-555-0171',limit:1500,b:'good',n:[0,0],g:'Diesel',man:1},
  {id:'fence',name:'Hill Country Fence',contact:'Lee Bauer',phone:'979-555-0183',limit:1500,b:'good',n:[0,0],g:'Regular',man:1,st:'closed',since:'2026-06-30',why:'Business sold'},
- {id:'err',name:'Account Error',contact:'',phone:'',limit:0,b:'good',n:[0,0],g:'Regular',man:1,err:1}];
-// What every account needs, filled in for accounts saved before these existed. Account Error is the register's catch-all: charges wait there until someone says whose they are.
+ {id:'err',name:'Unassigned charges',contact:'',phone:'',limit:0,b:'good',n:[0,0],g:'Regular',man:1,err:1}];
+// What every account needs, filled in for accounts saved before these existed. Unassigned charges is the register's catch-all (ACCOUNT ERROR on the register): charges wait there until someone says whose they are.
 const ACCT_NO={vfd:'101',ortiz:'104',kessler:'108',dobbs:'112',pecan:'117',rj:'121',cat:'126',fence:'130',err:'999'};
-function acctDefaults(){if(!ACCTS.some(a=>a.err))ACCTS.push({id:'err',name:'Account Error',contact:'',phone:'',limit:0,b:'good',n:[0,0],g:G0,man:1,err:1});
- ACCTS.forEach((a,i)=>{if(!a.st)a.st='active';if(!a.no&&!REAL)a.no=ACCT_NO[a.id]||String(140+i*3);if(!a.notes)a.notes=[];if(a.email==null)a.email=''})}
+function acctDefaults(){if(!ACCTS.some(a=>a.err))ACCTS.push({id:'err',name:'Unassigned charges',contact:'',phone:'',limit:0,b:'good',n:[0,0],g:G0,man:1,err:1});
+ ACCTS.forEach((a,i)=>{if(a.err)a.name='Unassigned charges';if(!a.st)a.st='active';if(!a.no&&!REAL)a.no=ACCT_NO[a.id]||String(140+i*3);if(!a.notes)a.notes=[];if(a.email==null)a.email=''})}
 const acct=id=>ACCTS.find(a=>a.id===id);
 const PB=[['Marlboro Gold pack','Tobacco',8.62,9.75,1],['Marlboro Red pack','Tobacco',8.62,9.75,1],['Camel Blue pack','Tobacco',8.40,9.49,1],['Copenhagen Long Cut','Tobacco',7.60,8.99,1],['Swisher Sweets 2 pk','Tobacco',1.10,1.79,1],
  ['Vuse Alto pods','Vapes',12.80,16.99,1],['Bud Light 12 pk','Beer',11.90,14.99,1],['Miller Lite 18 pk','Beer',16.20,19.99,1],['Modelo 6 pk','Beer',8.95,11.49,1],['Bud Light 25 oz','Singles',2.45,3.49,1],['Barefoot Moscato','Wine',5.60,7.99,1],
@@ -403,9 +403,9 @@ function localTruths(){const rno=(d,k)=>'Receipt #'+(100000+DI[d]*400+k),fuel=(a
  const f=fuel('fence','2026-05-12','Regular',40,301);post('fence','2026-06-18','Payment',-f.amt,'Check 2207','','Check');
  let last=null;[['2026-09-09',34.6],['2026-10-08',38.2],['2026-11-06',31.9]].forEach(([d,g],i)=>{if(last)post('vfd',add(d,4),'Payment',-last.amt,'Check '+(5140+i),'','Check');last=fuel('vfd',d,'Diesel',g,318+i)});
  const e1=fuel('err','2026-11-14','Diesel',28.5,342);
- STORY['err:'+e1.id]={story:'The cashier could not find the customer on Nov 14 and rang the diesel to Account Error. The signed slip in the drawer reads J. Ruiz, R&J Concrete.',how:'Open the charge and choose Move. Pick R&J Concrete. The charge keeps its date, so the daily report does not change.'};
+ STORY['err:'+e1.id]={story:'The cashier could not find the customer on Nov 14 and rang the diesel to ACCOUNT ERROR, so it is unassigned. The signed slip in the drawer reads J. Ruiz, R&J Concrete.',how:'Open the charge and choose Move. Pick R&J Concrete. The charge keeps its date, so the daily report does not change.'};
  const e2=post('err','2026-11-21','Charge',23.87,rno('2026-11-21',355),'Drinks and ice','');
- STORY['err:'+e2.id]={story:'Drinks and ice were rung to Account Error on Nov 21. The slip is signed R. Ortiz, Ortiz Landscaping.',how:'Open the charge and choose Move. Pick Ortiz Landscaping.'};
+ STORY['err:'+e2.id]={story:'Drinks and ice were rung to ACCOUNT ERROR on Nov 21, so they are unassigned. The slip is signed R. Ortiz, Ortiz Landscaping.',how:'Open the charge and choose Move. Pick Ortiz Landscaping.'};
  const wp=post('vfd','2026-11-24','Payment',-150,'Check 3318','','Check',{flag:'wrongpay',src:'Register'});
  STORY['flag:post:'+wp.id]={story:'Pecan Grove Church paid $150.00 with check 3318 at the register on Nov 24. The cashier picked Mill Creek VFD, the first account in the register’s list.',how:'Open the payment and choose Move. Pick Pecan Grove Church. The money was received that day either way, so the daily report does not change.'};
  const sc=fuel('cat','2026-11-23','Diesel',22.4,361);
@@ -535,7 +535,7 @@ function issues(){if(MEMO.iss)return MEMO.iss;const l=[],put=(key,date,area,what
   if(p.flag==='returned'&&!POST.some(q=>q.of===p.id))put('flag:post:'+p.id,p.date,'Local accounts',`Check returned by the bank, ${a.name}`,$m(-p.amt),to,{acct:a.id,how:'Open the payment and choose Check returned.'});
   if(p.flag==='wrongpay')put('flag:post:'+p.id,p.date,'Local accounts',`Payment is on the wrong account, ${a.name}`,$m(-p.amt),to,{acct:a.id,how:'Open the payment and choose Move.'});
   if(p.flag==='tender')put('flag:post:'+p.id,p.date,'Local accounts',`Local Credit pressed by mistake, ${a.name}`,$m(p.amt),to,{acct:a.id,how:'Open the charge and choose Remove.'});
-  if(p.kind==='Charge'&&a.err)put('err:'+p.id,p.date,'Local accounts','Charge is on Account Error',$m(p.amt),to,{acct:a.id,story:'This charge was rung to Account Error at the register.',how:'Find the signed slip, then open the charge and choose Move.'});
+  if(p.kind==='Charge'&&a.err)put('err:'+p.id,p.date,'Local accounts','Charge has no account',$m(p.amt),to,{acct:a.id,story:'This charge was rung to ACCOUNT ERROR at the register, so it has no customer yet.',how:'Find the signed slip, then open the charge and choose Move.'});
   if(p.kind==='Charge'&&!p.ok&&a.st!=='active'&&!a.err&&a.since&&p.date>a.since&&srcOf(p)==='Register')put('sus:'+p.id,p.date,'Local accounts',`Charge on a ${a.st} account, ${a.name}`,$m(p.amt),to,{acct:a.id,story:`${a.name} has been ${a.st} since ${fd(a.since)}, but the register still took this charge.`,how:'Open the charge. Choose Keep on this account, or Move.'})});
  return MEMO.iss=l.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 // Carbon keeps an inline notification to a line or two, so it carries a short instruction. The full story is in Review.
@@ -842,6 +842,7 @@ const N=c=>[c,'n'];
 const kv=(a,b,fn,cls)=>fn?`<button type="button" class="kv link ${cls||''}" ${on(fn)}><span>${esc(a)}</span><span>${esc(b)} ›</span></button>`:`<div class="kv ${cls||''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
 
 function todos(){const l=[];
+ {const e=ACCTS.find(a=>a.err),L=e&&ledger(e.id);if(L&&L.open.length)l.push([`Assign ${L.open.length} unassigned ${L.open.length===1?'charge':'charges'}`,`${$m(L.bal)} with no account`,()=>openAcct(e.id),1])}
  DATES.slice(-40).filter(d=>DAYS[d].status!=='Verified'&&!DAYS[d].missing).forEach(d=>{const t=T(d);l.push(t.counted==null?[`Count the deposit for ${fd(d)}`,`Expected ${$m(t.expected)}`,()=>openDay(d)]:[`Verify the ${fd(d)} report`,`Over / short ${sg(t.os)}`,()=>openDay(d)])});
  const iss=issues();if(iss.length)l.unshift([`Review ${iss.length} figure${iss.length>1?'s':''} that do not agree`,`Across ${new Set(iss.map(i=>i.date.slice(0,7))).size} months`,()=>go('review'),1]);
  const low=PB.filter(i=>stock(i).status!=='OK');if(low.length)l.push([`Reorder ${low.length} item${low.length>1?'s':''}`,low.slice(0,3).map(i=>i.name).join(', ')+(low.length>3?' and more':''),()=>go('price-book')]);
@@ -849,7 +850,7 @@ function todos(){const l=[];
  TANKS.forEach(t=>{const lv=level(t.id);if(lv<.25*t.cap)l.push([`Order ${t.id.toLowerCase()} fuel`,`Tank is at ${Math.round(lv/t.cap*100)}%, ${nf(lv)} gal`,()=>go('fuel')])});
  const bags=DATES.filter(d=>DAYS[d].counted!=null&&!DAYS[d].bank.taken);if(bags.length)l.push([`Take ${bags.length} deposit${bags.length>1?'s':''} to the bank`,$m(bags.reduce((s,d)=>s+DAYS[d].counted,0)),()=>go('deposits')]);
  const od=INV.filter(o=>invStatus(o)==='Overdue');if(od.length)l.push([`Pay ${od.length} overdue invoice${od.length>1?'s':''}`,$m(od.reduce((s,o)=>s+o.amt,0)),()=>go('invoices'),1]);
- ACCTS.forEach(a=>{const L=ledger(a.id);if(L.age[3]>0)l.push([`Call ${a.name}`,`${$m(L.age[3])} is more than 60 days late`,()=>openAcct(a.id),1]);else if(L.status==='Near limit')l.push([`${a.name} is near its limit`,`${$m(L.bal)} of ${$m(a.limit)}`,()=>openAcct(a.id)])});
+ ACCTS.forEach(a=>{if(a.err)return;const L=ledger(a.id);if(L.age[3]>0)l.push([`Call ${a.name}`,`${$m(L.age[3])} is more than 60 days late`,()=>openAcct(a.id),1]);else if(L.status==='Near limit')l.push([`${a.name} is near its limit`,`${$m(L.bal)} of ${$m(a.limit)}`,()=>openAcct(a.id)])});
  return l}
 function salesView(title,modes){useModes(modes);const g=groups(),all=agg(g.flatMap(x=>x.days)),daily=S.P.mode==='Month';
  const cg=g.slice().reverse(),ca=cg.map(x=>agg(x.days));
@@ -1057,13 +1058,13 @@ const VIEWS={
  receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Activity','Statements']),live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
   const v={title:'Local accounts',tabs:['Accounts','Activity','Statements'],pageActs:[{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}]};
   const err=ACCTS.find(a=>a.err),EL=err&&ledger(err.id);
-  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} ${EL.open.length===1?'charge is':'charges are'} on Account Error`,amt:$m(EL.bal),tip:'The register took them without an account. Say whose they are.',go:()=>openAcct(err.id),btn:1,bl:'Assign charges'}];
+  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} unassigned ${EL.open.length===1?'charge':'charges'}`,amt:$m(EL.bal),tip:'The register took them without an account. Say whose they are.',go:()=>openAcct(err.id),btn:1,bl:'Assign charges'}];
   if(tab==='Accounts'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[a0,b0]=pRange(),f=S.af||'open',now=b0>=TODAY,end=now?TODAY:b0,y=S.P.key.slice(0,4);
    const before=S.P.mode==='Month'?MON[(+S.P.key.slice(5,7)+10)%12]:S.P.mode==='Year'?String(+y-1):'before',endL=now?'now':S.P.mode==='Month'?'end of '+MON[+S.P.key.slice(5,7)-1]:'end of '+y;
    const at=(L,d)=>r2(L.ps.reduce((n,p)=>p.date<=d?n+p.amt:n,0)),inP2=p=>p.date>=a0&&p.date<=end;
    const all=ACCTS.map(a=>{const L=ledger(a.id),ps=L.ps.filter(p=>!L.dead.has(p.id)&&inP2(p));return{a,L,fr:at(L,add(a0,-1)),ch:r2(ps.filter(p=>p.amt>0).reduce((n,p)=>n+p.amt,0)),pd:r2(-ps.filter(p=>p.amt<0).reduce((n,p)=>n+p.amt,0)),nc:ps.filter(p=>p.kind==='Charge').length,np:ps.filter(p=>p.kind==='Payment').length,ow:at(L,end)}});
    const cust=all.filter(x=>!x.a.err),owed=r2(all.reduce((n,x)=>n+x.ow,0)),past=r2(cust.reduce((n,x)=>n+x.L.past,0)),pastN=cust.filter(x=>x.L.past>.004).length,eo=err?all.find(x=>x.a.err).ow:0;
-   v.kpis=[{main:1,l:'Owed to the store, '+endL,v:$m(owed),cap:`${$m(r2(owed-eo))} on ${cust.filter(x=>Math.abs(x.ow)>.004).length} accounts`+(Math.abs(eo)>.004?`, ${$m(eo)} on Account Error`:'')},
+   v.kpis=[{main:1,l:'Owed to the store, '+endL,v:$m(owed),cap:`${$m(r2(owed-eo))} on ${cust.filter(x=>Math.abs(x.ow)>.004).length} accounts`+(Math.abs(eo)>.004?`, ${$m(eo)} unassigned`:'')},
     {l:'Past due now',v:$m(past),bad:past>.004,ind:past>.004?{t:'Past due',l:pastN+(pastN===1?' account':' accounts')}:null,cap:past>.004?'':'No account is past due'},
     {l:'Charged, '+per(),v:$m(cust.reduce((n,x)=>n+x.ch,0)),cap:nf(cust.reduce((n,x)=>n+x.nc,0))+' charges'},
     {l:'Collected, '+per(),v:$m(cust.reduce((n,x)=>n+x.pd,0)),cap:nf(cust.reduce((n,x)=>n+x.np,0))+' payments'}];
@@ -1078,7 +1079,7 @@ const VIEWS={
    v.empty={title:f==='closed'?'No closed accounts':f==='suspended'?'No suspended accounts':'No accounts',body:'Choose another group in Show.'}}
   else if(tab==='Activity'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const ty=S.atype||'all',l=POST.filter(p=>(p.kind==='Charge'||p.kind==='Payment'||p.kind==='Credit')&&inP(p.date)&&(ty==='all'||(ty==='charges'?p.kind==='Charge':p.kind!=='Charge'))).sort(desc),lv=l.filter(live);
    const all=POST.filter(p=>inP(p.date)&&live(p)),ch=all.filter(p=>p.kind==='Charge'),py=all.filter(p=>p.kind==='Payment'),cr=all.filter(p=>p.kind==='Credit');
-   v.kpis=[{main:1,l:'Charged, '+per(),v:$m(tot(ch)),cap:nf(ch.length)+' charges'},{l:'Collected, '+per(),v:$m(-tot(py)),cap:nf(py.length)+' payments'},{l:'Credits given',v:$m(-tot(cr)),cap:nf(cr.length)+' credits'},{l:'Charged to Account Error',v:$m(tot(ch.filter(p=>acct(p.acct).err))),bad:ch.some(p=>acct(p.acct).err&&ledger(p.acct).open.some(o=>o.p.id===p.id)),cap:'Waiting for an account'}];
+   v.kpis=[{main:1,l:'Charged, '+per(),v:$m(tot(ch)),cap:nf(ch.length)+' charges'},{l:'Collected, '+per(),v:$m(-tot(py)),cap:nf(py.length)+' payments'},{l:'Credits given',v:$m(-tot(cr)),cap:nf(cr.length)+' credits'},{l:'Charged, unassigned',v:$m(tot(ch.filter(p=>acct(p.acct).err))),bad:ch.some(p=>acct(p.acct).err&&ledger(p.acct).open.some(o=>o.p.id===p.id)),cap:'Waiting for an account'}];
    v.ttitle=`Charges and payments, ${per()}`;v.tdesc='On every account. A moved, corrected or removed entry stays, marked, and is left out of the totals.';
    v.tools=`<cds-select id="atype" inline label-text="Show" value="${ty}">${[['all','Everything'],['charges','Charges'],['payments','Payments and credits']].map(o=>`<cds-select-item value="${o[0]}">${o[1]}</cds-select-item>`).join('')}</cds-select>`;
    v.cols=[['Date'],['Account'],['Type'],['Receipt or check'],['Detail'],['Source'],N('Amount'),['Status']];v.menu=1;

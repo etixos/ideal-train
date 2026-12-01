@@ -241,8 +241,13 @@ def accounts(tmp, start, end, notes):
     accts = [json.loads(p) for (p,) in db.execute('select payload from accounts order by rowid')]
     posts = [json.loads(p) for (p,) in db.execute('select payload from postings order by rowid')]
     db.close()
-    ACCTS = [{'id': a['id'], 'name': a.get('name') or '', 'contact': '', 'phone': a.get('phone') or '', 'limit': None}
+    # Reports keeps active or not; the Back Office's statuses are active, suspended and closed. An account Reports
+    # no longer keeps active comes across as closed. The register account number and email come across as kept.
+    ACCTS = [{'id': a['id'], 'name': a.get('name') or '', 'no': str(a.get('number') or ''), 'contact': '', 'phone': a.get('phone') or '',
+              'email': a.get('email') or '', 'limit': None, 'st': 'active' if a.get('active', True) else 'closed'}
              for a in accts if a.get('store', 'DIAMOND STOP') == 'DIAMOND STOP']
+    if any(a['st'] == 'closed' for a in ACCTS): notes.add('Inactive accounts in Reports (shown as closed, no date or reason)', sum(a['st'] == 'closed' for a in ACCTS))
+    if any(not a['no'] for a in ACCTS): notes.add('Accounts with no register account number in Reports (the page makes one up)', sum(not a['no'] for a in ACCTS))
     notes.add('Accounts with no credit limit (Reports keeps none)', len(ACCTS))
     known = {a['id'] for a in ACCTS}
     # A reassignment moves a charge to another account; the charge then belongs there.

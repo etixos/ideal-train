@@ -277,7 +277,7 @@ const ACCTS=[
 // What every account needs, filled in for accounts saved before these existed. Account Error is the register's catch-all: charges wait there until someone says whose they are.
 const ACCT_NO={vfd:'101',ortiz:'104',kessler:'108',dobbs:'112',pecan:'117',rj:'121',cat:'126',fence:'130',err:'999'};
 function acctDefaults(){if(!ACCTS.some(a=>a.err))ACCTS.push({id:'err',name:'Account Error',contact:'',phone:'',limit:0,b:'good',n:[0,0],g:G0,man:1,err:1});
- ACCTS.forEach((a,i)=>{if(!a.st)a.st='active';if(!a.no)a.no=ACCT_NO[a.id]||String(140+i*3);if(!a.notes)a.notes=[];if(a.email==null)a.email=''})}
+ ACCTS.forEach((a,i)=>{if(!a.st)a.st='active';if(!a.no&&!REAL)a.no=ACCT_NO[a.id]||String(140+i*3);if(!a.notes)a.notes=[];if(a.email==null)a.email=''})}
 const acct=id=>ACCTS.find(a=>a.id===id);
 const PB=[['Marlboro Gold pack','Tobacco',8.62,9.75,1],['Marlboro Red pack','Tobacco',8.62,9.75,1],['Camel Blue pack','Tobacco',8.40,9.49,1],['Copenhagen Long Cut','Tobacco',7.60,8.99,1],['Swisher Sweets 2 pk','Tobacco',1.10,1.79,1],
  ['Vuse Alto pods','Vapes',12.80,16.99,1],['Bud Light 12 pk','Beer',11.90,14.99,1],['Miller Lite 18 pk','Beer',16.20,19.99,1],['Modelo 6 pk','Beer',8.95,11.49,1],['Bud Light 25 oz','Singles',2.45,3.49,1],['Barefoot Moscato','Wine',5.60,7.99,1],

@@ -100,6 +100,7 @@ cds-breadcrumb{display:block;margin-bottom:8px}
 .dtb cds-select{flex:none;align-self:center;padding:0 16px;inline-size:auto}
 .dtb:has(cds-select) cds-search{flex:1 1 0;inline-size:auto;min-width:160px}
 .tt{padding:16px 16px 12px}
+.unas{box-shadow:inset 3px 0 0 var(--cds-support-error,#da1e28)}.unas cds-table-cell.act{text-align:right;inline-size:1%;white-space:nowrap}
 .csub{display:block;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
 .agrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
 .mcol h3{font-size:14px;font-weight:600;line-height:18px;padding:0 0 8px}
@@ -601,7 +602,7 @@ function drill(k){S.sel=-1;if(k.length===4)S.P={...S.P,mode:'Year',key:k+(k===TO
 function go(id){if(!VIEWS[id])id='today';if(id==='receivables'&&S.cur!=='receivables')S.P={...S.P,mode:'Month',key:TODAY.slice(0,7)};if(typeof narrow!=='undefined'&&narrow.matches)fit();Object.assign(S,{cur:id,tab:null,sel:-1,q:'',acct:null,vendor:null,day:null,inv:null,post:null,sort:null});try{if(location.hash.slice(1)!==id)location.hash=id}catch(e){}}
 function openInv(o,view){if(view)go(view);S.inv=o.id;S.sel=-1}
 function openDay(d){go('daily-reports');S.day=d;S.P={...S.P,mode:'Month',key:d.slice(0,7)}}
-function openAcct(id){go('receivables');S.acct=id}
+function openAcct(id){go('receivables');if(acct(id)&&acct(id).err){S.tab='Accounts';return}S.acct=id}
 function openRcpt(d){go('transactions');S.D=d}
 
 /* ============ entry sheets ============ */
@@ -1055,10 +1056,10 @@ const VIEWS={
      linesTitle:'Stock since the last count',lines:[[`Counted ${fd(i.count.date)}`,nf(i.count.qty)],['Received','+'+nf(k.rec)],['Sold','−'+nf(k.sold)],['On hand',nf(k.on)]].concat(i.hist.length>1?i.hist.map(h=>['Price from '+fd(h.from),$m(h.price)]):[]),
      acts:[{l:'Edit',edit:1,fn:()=>itemForm(i)},{l:'Count',edit:1,fn:()=>countForm(i)},{l:'Receive',pri:1,edit:1,fn:()=>receiveForm(i)}]})}}),
    menu:1,acts:[{l:'New item',pri:1,edit:1,fn:()=>itemForm(null)}],note:'On hand = last count + received − sold. Units sold come from each day’s department sales, so editing a daily report moves stock too.'}},
- receivables(){if(S.acct)return acctView();const tab=useTab(['Accounts','Activity','Statements']),live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
+ receivables(){if(S.acct&&acct(S.acct)&&acct(S.acct).err){S.acct=null;S.tab='Accounts'}if(S.acct)return acctView();const tab=useTab(['Accounts','Activity','Statements']),live=p=>!MEMO_dead(p),tot=l=>r2(l.reduce((n,p)=>n+p.amt,0)),desc=(a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id,per=()=>S.P.mode==='All'?'all years':pLabel();
   const v={title:'Local accounts',tabs:['Accounts','Activity','Statements'],pageActs:[{l:'New account',edit:1,fn:()=>acctForm(null)},{l:'Record payment',pri:1,edit:1,fn:()=>payForm(null)}]};
   const err=ACCTS.find(a=>a.err),EL=err&&ledger(err.id);
-  if(EL&&EL.open.length&&tab!=='Statements')v.alerts=[{what:`${EL.open.length} ${EL.open.length===1?'charge was':'charges were'} rung without a customer`,amt:$m(EL.bal),tip:'Find the signed slips and move each one to the right customer.',go:()=>openAcct(err.id),btn:1,bl:'Show them'}];
+  if(EL&&EL.open.length&&tab==='Activity')v.alerts=[{what:`${EL.open.length} ${EL.open.length===1?'charge was':'charges were'} rung without a customer`,amt:$m(EL.bal),tip:'Find the signed slips and move each one to the right customer.',go:()=>{S.tab='Accounts';S.sel=-1},btn:1,bl:'Show them'}];
   if(tab==='Accounts'){useModes(['Month','Year','All']);v.modes=['Month','Year','All'];const[a0,b0]=pRange(),f=S.af||'open',now=b0>=TODAY,end=now?TODAY:b0,y=S.P.key.slice(0,4);
    const before=S.P.mode==='Month'?MON[(+S.P.key.slice(5,7)+10)%12]:S.P.mode==='Year'?String(+y-1):'before',endL=now?'now':S.P.mode==='Month'?'end of '+MON[+S.P.key.slice(5,7)-1]:'end of '+y;
    const at=(L,d)=>r2(L.ps.reduce((n,p)=>p.date<=d?n+p.amt:n,0)),inP2=p=>p.date>=a0&&p.date<=end;
@@ -1069,7 +1070,11 @@ const VIEWS={
     {l:'Charged, '+per(),v:$m(cust.reduce((n,x)=>n+x.ch,0)),cap:nf(cust.reduce((n,x)=>n+x.nc,0))+' charges'},
     {l:'Collected, '+per(),v:$m(cust.reduce((n,x)=>n+x.pd,0)),cap:nf(cust.reduce((n,x)=>n+x.np,0))+' payments'}];
    const ag=[0,1,2,3].map(i=>r2(cust.reduce((n,x)=>n+x.L.age[i],0))),agt=ag.reduce((n,x)=>n+x,0);
-   if(agt>.004)v.html=`<div class="aging"><h3>How old the balances are</h3><p>Charges still open today, by days past the due date</p><div class="abar">${ag.map((x,i)=>x>.004?`<i class="ag${i}" style="flex:${x}"></i>`:'').join('')}</div><div class="alegend">${['Not due yet','1 to 30 days','31 to 60 days','Over 60 days'].map((l,i)=>`<span><i class="ag${i}"></i>${l} <b>${$m(ag[i])}</b></span>`).join('')}</div></div>`;
+   v.html='';if(agt>.004)v.html=`<div class="aging"><h3>How old the balances are</h3><p>Charges still open today, by days past the due date</p><div class="abar">${ag.map((x,i)=>x>.004?`<i class="ag${i}" style="flex:${x}"></i>`:'').join('')}</div><div class="alegend">${['Not due yet','1 to 30 days','31 to 60 days','Over 60 days'].map((l,i)=>`<span><i class="ag${i}"></i>${l} <b>${$m(ag[i])}</b></span>`).join('')}</div></div>`;
+   if(EL&&EL.open.length){const view=ro(),l=EL.open.slice().sort((x,y)=>x.p.date<y.p.date?-1:1),sum=r2(l.reduce((n,o)=>n+o.left,0));
+    v.html+=`<div class="dt unas"><div class="tt"><h2>Rung without a customer, ${l.length===1?'1 charge':l.length+' charges'} · ${$m(sum)}</h2><p>Find the signed slip, then move each one to the right customer.</p></div>
+     <div class="tw"><cds-table size="md" aria-label="Rung without a customer"><cds-table-head><cds-table-header-row><cds-table-header-cell>Date</cds-table-header-cell><cds-table-header-cell>Receipt</cds-table-header-cell><cds-table-header-cell>What</cds-table-header-cell><cds-table-header-cell class="num">Amount</cds-table-header-cell><cds-table-header-cell><span class="vh">Action</span></cds-table-header-cell></cds-table-header-row></cds-table-head>
+     <cds-table-body>${l.map(o=>`<cds-table-row><cds-table-cell>${fd(o.p.date)}</cds-table-cell><cds-table-cell>${esc((o.p.ref||'—').replace('Receipt ',''))}</cds-table-cell><cds-table-cell>${esc(o.p.memo||'—')}</cds-table-cell><cds-table-cell class="num">${$m(o.left)}</cds-table-cell><cds-table-cell class="act"><cds-button kind="tertiary" size="sm" ${view?'disabled':on(()=>moveForm(o.p))}>Move to customer</cds-button></cds-table-cell></cds-table-row>`).join('')}</cds-table-body></cds-table></div></div>`}
    v.ttitle=`Accounts, ${per()}`;v.tdesc=`Brought forward, what was charged and paid ${S.P.mode==='All'?'in all':'in '+per()}, and what is owed ${endL}.`;
    v.tools=`<cds-select id="astat" inline label-text="Show" value="${f}">${[['open','Open accounts'],['suspended','Suspended'],['closed','Closed'],['all','All accounts']].map(o=>`<cds-select-item value="${o[0]}">${o[1]}</cds-select-item>`).join('')}</cds-select>`;
    v.cols=[['Account'],N('From '+before),N('Charged'),N('Paid'),N('Owes '+endL),N('Past due now'),['Status']];

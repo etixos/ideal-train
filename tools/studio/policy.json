@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "Count": "9320fc304a11d2e8dce9d6dd738e80e1ad602558",
+    "Gateway": "0907b58a456eae43c5187b54903646af19c3cfa1",
+    "Labelbook-iPhone": "cbba0123abb58d44558d300bd145976565865404",
+    "Ledger-iPhone": "2461d494897e9298211e44134cd9e10edc2226eb",
+    "Liveview": "9ec1755a6608c2bb8576a5c33a5e53270d078687",
+    "Mailbox": "93e485ed84756318a715d315dac7ecdd0f4addd4",
+    "Mailbox-iPhone": "818a59040b38c40a758dd1305740b127190e8a30",
+    "MercantileKit": "ae9a60d81e3c5721329d70aa5c11a0d19581d461",
+    "Orders-iPhone": "0ed78989c4c17718ba9f01072e19d05218df6000",
+    "Relay": "c02e913eef60c91eda42555fd37126565d26cd5b",
+    "Reports": "75880b719a488eaa32e23d57e4110602274e4a68",
+    "Shifts": "4c6e98025a658a8e06f17131dafb43ba18f5e745",
+    "Shifts-iPhone": "808f133e09cab1cf885a479e340662719cc7a381",
+    "ideal-train": "34bf7bb511891fbc1d8b71e3440f05808bc49321",
+    "mercantile-core": "30657abd5ec3e0e910f646c9163ff7d59b0a7df3",
+    "mercantile-design-system": "392beb34d8fb66cbeb2754ef222e62d6db4e8740"
+  },
+  "fixture": "100644:6016d41bc580b32c3ddb2aa05f105f93032dfb8a9e67f7a31134caa22bc69a2f",
+  "releases": []
+}

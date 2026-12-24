@@ -1,0 +1,29 @@
+name: Mercantile Studio
+on:
+  pull_request:
+  push:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  design:
+    name: Studio design gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check proposed tree with base policy
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          PROJECT: ${{ github.event.repository.name }}
+        run: |
+          set -eu
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            BASE="refs/remotes/origin/${{ github.event.repository.default_branch }}"
+          fi
+          gate="$(mktemp -d)"
+          git show "$BASE:tools/studio/guard.py" > "$gate/guard.py"
+          git show "$BASE:tools/studio/policy.json" > "$gate/policy.json"
+          python3 -I "$gate/guard.py" check --project "$PROJECT" --ref HEAD

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { cx } from '../../ui';
 import { OpenItem } from './DayPage';
 import { Facts, Fit, Open, Table } from './parts';
@@ -43,12 +44,12 @@ function RegisterView({ id }: { id: string }) {
     );
   }
   if (k === 'fuel') {
-    const mine = list.filter(fuel), cols = (head: string) => [{ head }, { head: 'Sales', num: true, width: 72 }, { head: 'Amount', num: true, width: 96 }];
+    const mine = list.filter(fuel), cols = (head: string) => [{ head }, { head: 'Tickets', num: true, width: 72 }, { head: 'Sales', num: true, width: 96 }];
     const row = (name: string, ref: string, l: Ticket[]) => ({ key: name, open: l.length ? () => r.into(ref) : undefined, cells: [name, l.length, money(sum(l))] });
     return (
-      <Open id={id} amount={dollars(sum(mine))} about={countOf(mine.length, 'sale')}>
+      <Open id={id} amount={dollars(sum(mine))} about={countOf(mine.length, 'ticket')}>
         <Table cols={cols('Where')} rows={FUEL.map(([name, pick]) => row(name, `tickets:where=${name.replace('Paid ', '')}`, mine.filter(pick)))} />
-        <Table cols={cols('How')} rows={['Card', 'Cash', 'Account'].map((how) => row(how, `tickets:fuel=${how}`, mine.filter((t) => t.paid === how)))} />
+        <Table cols={cols('Paid By')} rows={['Card', 'Cash', 'Account'].map((how) => row(how, `tickets:fuel=${how}`, mine.filter((t) => t.paid === how)))} />
         <Facts rows={[{ name: 'Drive Off', value: money(d.figures.driveOff.value), open: d.figures.driveOff.value ? () => r.into('fig:driveOff') : undefined }]} />
       </Open>
     );
@@ -88,7 +89,7 @@ const kindOfTicket: Record<string, (t: Ticket) => boolean> = { Merchandise: (t) 
 const TIMES: Record<string, [number, number]> = { 'Before Noon': [0, 720], 'Noon to 5 PM': [720, 1020], 'After 5 PM': [1020, 1440] };
 const AMOUNTS: Record<string, [number, number]> = { 'Under $10': [0, 10], '$10 to $50': [10, 50], 'Over $50': [50, Infinity] };
 export const FILTERS: [Kind, string, string[]][] = [
-  ['sort', 'Sort', ['Latest', 'Earliest', 'Largest', 'Smallest']], ['type', 'Type', ['All', ...Object.keys(kindOfTicket)]], ['tender', 'Tender', ['All', 'Cash', 'Card', 'Account']],
+  ['sort', 'Sort', ['Latest', 'Earliest', 'Largest', 'Smallest']], ['type', 'Type', ['All', ...Object.keys(kindOfTicket)]], ['tender', 'Paid By', ['All', 'Cash', 'Card', 'Account']],
   ['rung', 'Rung At', ['All', 'Register 1', 'Register 2']], ['time', 'Time', ['All', ...Object.keys(TIMES)]], ['amount', 'Amount', ['All', ...Object.keys(AMOUNTS)]],
 ];
 export const filtersOn = (f: Filter) => (Object.keys(f) as Kind[]).filter((k) => f[k] !== NO_FILTER[k]).length;
@@ -103,21 +104,23 @@ export function RegisterPage() {
   const r = useReport(), d = r.day, q = r.query.trim().toLowerCase(), looking = !!q || filtersOn(r.filter) > 0;
   const any = ticketsFor(d).length > 0;
   const found = looking ? find(d, q, r.filter) : [];
+  // The first one found opens by itself, so the right side is never blank while something matches.
+  const first = found[0]?.no, has = found.some((t) => r.path[0] === `ticket:${t.no}`);
+  useEffect(() => { if (looking && first !== undefined && !has) r.open(`ticket:${first}`, false); }, [looking, first, has]); // eslint-disable-line
   const line = (ref: string, inside: React.ReactNode, on: boolean, act: () => void, two = false) => <button key={ref} type="button" data-ref={ref} aria-pressed={on} className={cx('rep-line', 'rep-line--line', on && 'is-on', two && 'is-two')} onClick={act}>{inside}</button>;
   return (
     <div className="rep-sheet rep-sheet--open">
       <div className="rep-list" data-scroll="list">
         <div className="rep-list__in">
           <section className="rep-section">
-            <header className="rep-section__head"><h3>{looking ? 'Tickets' : 'Register'}</h3></header>
+            <header className="rep-section__head"><h3>{looking ? 'Tickets' : 'Register'}</h3>{looking && found.length > 0 && <span className="rep-found">{found.length > 60 ? `60 of ${countOf(found.length, 'ticket')}` : countOf(found.length, 'ticket')}</span>}</header>
             {looking
               ? found.length ? found.slice(0, 60).map((t) => line(`ticket:${t.no}`, <><span className="rep-line__name"><span className="rep-line__first"><Fit>{sold(t)}</Fit></span><span className="rep-line__second"><span className="rep-quiet">{clock(t.time)}, {paidBy(t)}</span></span></span><span className="rep-line__value">{money(t.total)}</span></>, r.path[0] === `ticket:${t.no}`, () => r.open(`ticket:${t.no}`), true)) : <div className="rep-line rep-quiet">No Matches</div>
               : LINES.map((l) => line(l.ref, <><span className="rep-line__name"><span className="rep-line__first">{l.name}</span></span>{l.count && <span className="rep-line__value">{any ? l.count(d).toLocaleString('en-US') : '–'}</span>}</>, r.path[0] === l.ref, () => r.open(l.ref)))}
           </section>
-          {looking && found.length > 0 && <div className="rep-found">{found.length > 60 ? `60 of ${countOf(found.length, 'ticket')}` : countOf(found.length, 'ticket')}</div>}
         </div>
       </div>
-      {looking && !found.some((t) => r.path[0] === `ticket:${t.no}`) ? <div className="rep-item" /> : <OpenItem />}
+      {looking && !has ? <div className="rep-item" /> : <OpenItem />}
     </div>
   );
 }

@@ -7,7 +7,13 @@ export const ticketOf = (d: Day, no: string) => ticketsFor(d).find((t) => String
 /** The charge a ticket was rung to. A ticket taken out of a customer's charges is a charge of its own. */
 export function chargeOf(d: Day, t: Ticket): Charge | undefined {
   if (t.paid !== 'Account') return undefined;
-  return d.chargeList.find((c) => c.id === `fix-${t.no}`) ?? d.chargeList.find((c) => c.account === t.account && c.receipts.includes(t.total));
+  return d.chargeList.find((c) => c.id === `fix-${t.no}`) ?? d.chargeList.find((c) => c.account === t.account && c.receipts.includes(t.total) && !!c.credit === (t.kind === 'refund'));
+}
+/** The ticket on the same day that takes this one back: the same account and amount, one a charge and one a refund, both still open. */
+export function twinOf(d: Day, t: Ticket): Ticket | undefined {
+  const mine = chargeOf(d, t);
+  if (mine?.state !== 'unverified') return undefined;
+  return ticketsFor(d).find((o) => { const c = chargeOf(d, o); return o.no !== t.no && o.total === t.total && c?.state === 'unverified' && c.account === mine.account && !!c.credit !== !!mine.credit; });
 }
 export const ticketsOf = (d: Day, c: Charge) => ticketsFor(d).filter((t) => t.paid === 'Account' && t.account === c.account && t.kind !== 'void' && chargeOf(d, t)?.id === c.id);
 
@@ -38,6 +44,11 @@ function move(d: Day, t: Ticket, fix: Fix, sign: 1 | -1): Day {
     return x;
   }
   const to = fix.paidWith;
+  // A charge and its refund that cancel move no money: both only leave what is open.
+  if (to === 'Cancel With Refund' || to === 'Cancel With Charge') {
+    const c = chargeOf(d, t);
+    return !c ? d : { ...d, chargeList: d.chargeList.map((y) => (y.id !== c.id ? y : sign > 0 ? { ...y, was: y.state, state: 'settled' } : { ...y, state: y.was ?? 'unverified', was: undefined })) };
+  }
   if (to === 'Customer') {
     const c = chargeOf(d, t);
     return !c ? d : { ...d, chargeList: d.chargeList.map((y) => (y.id !== c.id ? y : sign > 0 ? { ...y, was: y.state, state: 'assigned', customer: fix.customer } : { ...y, state: y.was ?? 'unverified', customer: undefined, was: undefined })) };
@@ -59,8 +70,7 @@ function move(d: Day, t: Ticket, fix: Fix, sign: 1 | -1): Day {
   }
   return x;
 }
-/** A change to a fix takes the old one off and puts the new one on, in one step. */
-export function applyFix(d: Day, no: string, fix: Fix | null): Day {
+function put(d: Day, no: string, fix: Fix | null): Day {
   const t = ticketOf(d, no);
   if (!t) return d;
   const was = d.fixes[no];
@@ -69,5 +79,19 @@ export function applyFix(d: Day, no: string, fix: Fix | null): Day {
   const fixes = { ...x.fixes };
   if (fix) fixes[no] = fix; else delete fixes[no];
   return { ...x, fixes };
+}
+/** A change to a fix takes the old one off and puts the new one on, in one step. A cancelled pair goes and comes back together. */
+export function applyFix(d: Day, no: string, fix: Fix | null): Day {
+  const t = ticketOf(d, no);
+  if (!t) return d;
+  const old = d.fixes[no]?.with;
+  let x = d;
+  if (old) x = put(put(x, old, null), no, null);
+  const cancels = fix?.paidWith === 'Cancel With Refund' || fix?.paidWith === 'Cancel With Charge';
+  if (!fix || !cancels) return put(x, no, fix);
+  const twin = twinOf(x, t);
+  if (!twin) return d;
+  const other = String(twin.no);
+  return put(put(x, no, { ...fix, with: other }), other, { ...fix, paidWith: fix.paidWith === 'Cancel With Refund' ? 'Cancel With Charge' : 'Cancel With Refund', with: no });
 }
 export const FIX_NAMES = { payment: 'Wrong Payment', refund: 'Refund Given', void: 'Void' } as const;

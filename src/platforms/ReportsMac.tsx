@@ -1,10 +1,10 @@
 import { BookOpen, Calendar, ChevronLeft, ChevronRight, ClipboardList, Clock, Fuel, ListFilter, Lock, Receipt, Search, Share, Truck, Users, X } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { cx } from '../ui';
 import { useScope } from '../theme/ThemeScope';
 import { DayPage } from './reports/DayPage';
 import { dayLines, opensRow, type AddTo } from './reports/lines';
-import { TODAY, dayName, dollars, left, money, shiftDay, shortWord, sums, type Day } from './reports/model';
+import { TODAY, dayName, dollars, hasTally, left, money, shiftDay, shortWord, sums, type Day } from './reports/model';
 import { OPENERS } from './reports/money';
 import { Choose, Key, Month } from './reports/parts';
 import { FILTERS, REGISTER_OPENERS, RegisterPage, filtersOn } from './reports/RegisterPage';
@@ -23,9 +23,9 @@ const openers = { ...OPENERS, ...REGISTER_OPENERS };
 /** The keys that start a job, and what each opens. `add` holds each section's plus. */
 const jobs: Jobs = { count: 'dep:cash', share: 'page:report', import: 'import:close', add: { revenue: 'new:revenue', expenses: 'new:expenses', payments: 'new:payments', deposit: 'new:deposit', note: 'new:note' } };
 
-export function ReportsMacSim({ width = 1288, viewOnly = false }: { width?: number; viewOnly?: boolean }) {
+export function ReportsMacSim({ width = 1288, viewOnly = false, failNext, onFailed }: { width?: number; viewOnly?: boolean; failNext?: boolean; onFailed?: () => void }) {
   return (
-    <ReportProvider openers={openers} jobs={jobs} viewOnly={viewOnly}>
+    <ReportProvider openers={openers} jobs={jobs} viewOnly={viewOnly} failNext={failNext} onFailed={onFailed}>
       <Window width={width} />
     </ReportProvider>
   );
@@ -71,6 +71,16 @@ function Window({ width }: { width: number }) {
     if (r.path.length) r.open(next, false); else root.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(next)}"]`)?.focus();
   };
 
+  /** A second press right after a Confirm or an Undo lands on whatever took its place. It does nothing. */
+  const pressed = useRef({ x: 0, y: 0, at: 0 });
+  const again = (e: MouseEvent) => {
+    if (!e.detail) return;
+    const was = pressed.current, now = performance.now();
+    // Only the press that did it is guarded, on its own spot.
+    if (Math.abs(e.clientX - was.x) < 24 && Math.abs(e.clientY - was.y) < 24 && r.agreedAt.current >= was.at && now - r.agreedAt.current < 500) { e.preventDefault(); e.stopPropagation(); return; }
+    pressed.current = { x: e.clientX, y: e.clientY, at: now };
+  };
+
   // Whatever had the keyboard can close with what it was in. The window keeps it, so the next key still works.
   const begun = useRef(false);
   useEffect(() => {
@@ -79,7 +89,7 @@ function Window({ width }: { width: number }) {
   }, [r.path, r.tab, r.form, r.day.id]);
 
   return (
-    <div className={cx('rep', opts.appearance === 'dark' && 'rep--dark')} style={{ width }} ref={root} tabIndex={-1} onKeyDown={keys} role="application" aria-label="Reports, Daily Report"
+    <div className={cx('rep', opts.appearance === 'dark' && 'rep--dark')} style={{ width }} ref={root} tabIndex={-1} onKeyDown={keys} onClickCapture={again} role="application" aria-label="Reports, Daily Report"
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!r.viewOnly) r.openOnDay(r.jobs.import); }}>
       <div className="rep-mast">
         <span className="rep-lights" aria-hidden><i /><i /><i /></span>
@@ -108,6 +118,7 @@ function Window({ width }: { width: number }) {
               {r.query && <button type="button" aria-label="Clear Search" onClick={() => r.setQuery('')}><X size={14} strokeWidth={2.25} aria-hidden /></button>}
             </label>
           </div>
+          {r.unsaved && <div className="rep-unsaved" role="alert"><strong>Not Saved</strong><Key onClick={r.tryAgain}>Try Again</Key></div>}
           {r.tab === 'day' ? <DayPage /> : <RegisterPage />}
         </main>
       </div>
@@ -130,7 +141,7 @@ function DayRow() {
         {calendar && <Month value={d.id} onPick={(id) => { setCalendar(false); r.goTo(id); }} onClose={() => setCalendar(false)} />}
       </div>
       <div className="rep-events">
-        {d.events.delivery && <span className="rep-event"><Truck size={16} strokeWidth={1.5} aria-hidden />Fuel Delivery <b className="rep-mono">{money(d.events.delivery, 0)}</b> <small>GAL</small></span>}
+        {d.events.delivery && <span className="rep-event"><Truck size={16} strokeWidth={1.5} aria-hidden />Fuel Delivery <b className="rep-mono">{money(d.events.delivery.reduce((n, [, x]) => n + x, 0), 0)}</b> <small>GAL</small></span>}
         {d.events.priceChange && <span className="rep-event"><Fuel size={16} strokeWidth={1.5} aria-hidden />Fuel Price Change</span>}
       </div>
       <div className="rep-dayrow__keys">
@@ -154,7 +165,7 @@ function Summary() {
   const r = useReport(), s = sums(r.day);
   const figures = [
     { ref: 'total:merchandise', name: 'Merchandise', value: dollars(s.merchandise) }, { ref: 'total:sales', name: 'Total Sales', value: dollars(s.sales) },
-    { ref: 'total:deposit', name: 'Deposit', value: dollars(s.deposit) }, { ref: 'total:short', name: shortWord(s.short), value: s.short === null ? '–' : dollars(Math.abs(s.short)), red: s.short !== null && s.short < 0 },
+    { ref: 'total:deposit', name: 'Deposit', value: !r.day.count && hasTally(r.day.countDraft) ? 'Count started' : dollars(s.deposit) }, { ref: 'total:short', name: shortWord(s.short), value: s.short === null ? '–' : dollars(Math.abs(s.short)), red: s.short !== null && s.short < 0 },
   ];
   return (
     <div className="rep-summary">

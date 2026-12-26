@@ -13,7 +13,7 @@ export type Field =
 /** The thirteen that must be in before a day can finish, in the order the Store Close prints them. */
 export const REQUIRED: Field[] = ['storeSales', 'fuelSales', 'fuelDiscounts', 'nonFuel', 'otherDiscounts', 'scratch', 'draw', 'payouts', 'tax', 'network', 'charges', 'certificates', 'rounding'];
 export const FIELD_NAMES: Record<Field, string> = {
-  storeSales: 'Store Sales', fuelSales: 'Fuel Sales', fuelDiscounts: 'Fuel Discounts', nonFuel: 'Non-Fuel Sales', otherDiscounts: 'Other Discounts',
+  storeSales: 'Store Sales', fuelSales: 'Fuel Sales', fuelDiscounts: 'Fuel Discounts', nonFuel: 'Non-Fuel Sales', otherDiscounts: 'Merchandise Discounts',
   scratch: 'Scratch Offs', draw: 'Draw Games', payouts: 'Lottery Payouts', tax: 'Tax', network: 'Sunoco Network', charges: 'Account Charges',
   certificates: 'Certificates Redeemed', rounding: 'Cash Rounding', loyalty: 'Tobacco Loyalty', driveOff: 'Drive Off', settlement: 'Settlement Adjustment',
 };
@@ -23,7 +23,7 @@ export interface Figure {
   close: number | null;
 }
 export interface Department { name: string; sales: number; items: number; close: { sales: number; items: number } | null }
-export interface Grade { name: string; gallons: number; gross: number; discount: number; close: { gallons: number; gross: number } | null }
+export interface Grade { name: string; gallons: number; gross: number; discount: number; close: { gallons: number; gross: number; discount: number } | null }
 
 export type PayKind = 'vendor' | 'expense' | 'payroll' | 'loan' | 'atm' | 'other' | 'account' | 'storeCheck' | 'otherCheck' | 'repayment' | 'cashIn';
 export const KIND_NAMES: Record<PayKind, string> = {
@@ -66,9 +66,10 @@ export interface Tally { bills: Record<number, number>; amount?: number }
 export interface Count extends Tally { cash: number; at: string }
 export interface Tank { name: 'Regular' | 'Super' | 'Diesel'; reading: number | null; book: number | null }
 export interface Lotto { drawSales: number; drawPayouts: number; scratchPayouts: number; drawCredits: number }
-export interface Charge { id: string; account: string; receipts: number[]; state: 'assigned' | 'unassigned' | 'unverified' | 'settled'; customer?: string; was?: Charge['state'] }
+/** `twin`: one side of a charge and a refund that may cancel each other; `credit` marks the refund. Neither is in the day's sales. */
+export interface Charge { id: string; account: string; receipts: number[]; state: 'assigned' | 'unassigned' | 'unverified' | 'settled'; customer?: string; was?: Charge['state']; twin?: boolean; credit?: boolean }
 /** What was put right on a register ticket. The receipt itself never changes. */
-export interface Fix { what: 'payment' | 'refund' | 'void'; paidWith?: PaidWith; customer?: string; lines?: number[]; why: string }
+export interface Fix { what: 'payment' | 'refund' | 'void'; paidWith?: PaidWith; customer?: string; lines?: number[]; why: string; /** The other ticket of a cancelled pair. */ with?: string }
 export type PaidWith = 'Customer' | 'Paid Later' | 'Cash' | 'Card' | 'Not Paid' | 'Cancel With Refund' | 'Cancel With Charge';
 export interface Change { at: string; what: string }
 export interface LateChange extends Change { before: number | null; after: number | null }
@@ -77,6 +78,10 @@ export interface Day {
   id: string;
   /** When the Store Close came in; null when there is none. */
   closeAt: string | null;
+  /** Its PDF is here. One that came in without it can have it attached. */
+  closePdf: boolean;
+  /** The Store Closes a newer one took the place of, the latest first. */
+  olderCloses: Day[];
   departments: Department[];
   /** What the Store Close printed for merchandise beyond its own departments. */
   merchandiseOff: number;
@@ -88,7 +93,8 @@ export interface Day {
   count: Count | null;
   /** A first count left part way: how many of each bill. */
   countDraft: Tally | null;
-  recount: Count | null;
+  /** Counts a recount took the place of, the latest first. */
+  pastCounts: Count[];
   recountDraft: Tally | null;
   depositedOn: string | null;
   /** The day has no expenses, and he said so. */
@@ -110,15 +116,15 @@ export interface Day {
   finished: { at: string; short: number | null; /** The day as it stood. */ copy?: Day }[];
   isFinished: boolean;
   late: LateChange[];
-  events: { delivery?: number; priceChange?: boolean };
+  events: { /** Gallons that came in, by tank. */ delivery?: [Tank['name'], number][]; priceChange?: boolean };
 }
 
 export function emptyDay(id: string): Day {
   const blank = () => ({ value: null, close: null });
   return {
-    id, closeAt: null, departments: [], merchandiseOff: 0, grades: [], singlesTax: 0,
+    id, closeAt: null, closePdf: true, olderCloses: [], departments: [], merchandiseOff: 0, grades: [], singlesTax: 0,
     figures: { storeSales: blank(), fuelSales: blank(), fuelDiscounts: blank(), nonFuel: blank(), otherDiscounts: blank(), scratch: blank(), draw: blank(), payouts: blank(), tax: blank(), network: blank(), charges: blank(), certificates: blank(), rounding: blank(), loyalty: { value: 0, close: null }, driveOff: { value: 0, close: null }, settlement: { value: 0, close: null } },
-    payments: [], count: null, countDraft: null, recount: null, recountDraft: null, depositedOn: null, noExpenses: false, noChecks: false,
+    payments: [], count: null, countDraft: null, pastCounts: [], recountDraft: null, depositedOn: null, noExpenses: false, noChecks: false,
     tanks: [], lotto: null, drawer: null, chargeList: [], fixes: {}, unlisted: [], newer: null, note: '', salesReviewed: false, changes: [], finished: [], isFinished: false, late: [], events: {},
   };
 }
@@ -138,7 +144,7 @@ export function shiftDay(id: string, by: number): string {
   d.setDate(d.getDate() + by);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-export const now = () => `${dayName(TODAY).split(',')[0]} ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+export const now = () => `${dayName(TODAY)}, ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
 
 /** 1,204.00, a minus sign before a minus figure, and a dash for one that is not in yet. */
 export function money(n: number | null | undefined, digits = 2): string {
@@ -173,6 +179,8 @@ export interface Sums {
   adjustments: number | null; revenue: number | null;
   /** Under zero is short, over zero is over. */
   short: number | null;
+  /** The cash the sales should have left. */
+  expected: number | null;
   cash: number | null; checks: number; deposit: number | null; centsKept: number; receiptsCash: number;
   expenses: number; accountPayments: number;
 }
@@ -202,6 +210,7 @@ export function sums(d: Day): Sums {
     salesOff: sales !== null && parts !== null ? cents(sales - parts) : 0,
     salesCash, storeChecks, takenIn, out, paidOut, adjustments, revenue,
     short: revenue === null || sales === null ? null : cents(revenue - sales),
+    expected: sales === null || paidOut === null || adjustments === null || f('network') === null || f('charges') === null ? null : cents(sales - storeChecks - f('network')! - f('charges')! - paidOut - adjustments),
     cash, checks, deposit: cash === null ? null : cents(cash + checks),
     receiptsCash: whole, centsKept: cents(whole - add(receipts.map((p) => p.amount))),
     expenses: add(expensesOf(d).map((p) => p.amount)), accountPayments: paid(d, ['account']),
@@ -221,7 +230,36 @@ export const missing = (d: Day): Field[] => REQUIRED.filter((k) => d.figures[k].
 export const waiting = (list: Payment[]) => list.filter((p) => !p.confirmed).length;
 export const unassigned = (d: Day) => d.chargeList.filter((c) => c.state === 'unassigned').length;
 export const unverified = (d: Day) => d.chargeList.filter((c) => c.state === 'unverified').length;
-export const recountDiffers = (d: Day) => d.recount !== null && d.count !== null && d.recount.cash !== d.count.cash;
+export const chargeSum = (c: Charge) => cents((c.credit ? -1 : 1) * add(c.receipts));
+/** A total is a dash until something is known of it, and 0.00 after. The page, an open item and the count all ask here. */
+export const expensesKnown = (d: Day) => expensesOf(d).length > 0 || d.noExpenses;
+export const checksKnown = (d: Day) => checksIn(d).length > 0 || d.noChecks || !!d.count;
+export const paymentsKnown = (d: Day) => d.payments.some((p) => p.kind === 'account') || !!d.closeAt || d.departments.length > 0 || Object.values(d.figures).some((x) => x.value);
+/** Expenses in their one order: vendors, store expenses, payroll. */
+export const expenseList = (d: Day) => d.payments.filter((p) => EXPENSE_KINDS.includes(p.kind)).sort((a, b) => EXPENSE_KINDS.indexOf(a.kind) - EXPENSE_KINDS.indexOf(b.kind));
+
+/* Counts against the books. Off is always what was read or typed, less the other. */
+
+/** A tank within this many gallons of its book agrees. */
+export const TANK_NEAR = 25;
+export const tankOff = (t: Tank) => (t.reading === null || t.book === null ? null : cents(t.reading - t.book));
+export const lottoRows = (d: Day): { name: string; register: number | null; report: number; off: number | null }[] => {
+  const l = d.lotto;
+  if (!l) return [];
+  const row = (name: string, register: number | null, report: number) => ({ name, register, report, off: register === null ? null : cents(report - register) });
+  return [row('Draw Games', d.figures.draw.value, cents(l.drawSales - l.drawCredits)), row('Payouts', d.figures.payouts.value, cents(l.drawPayouts + l.scratchPayouts))];
+};
+export const tanksOff = (d: Day) => d.tanks.map(tankOff).filter((n): n is number => n !== null && Math.abs(n) > TANK_NEAR);
+export const lottoOff = (d: Day) => lottoRows(d).map((r) => r.off).filter((n): n is number => !!n);
+const offWords = (list: number[], digits = 2, unit = '') => (!list.length ? 'Entered' : list.length === 1 ? `Off ${money(list[0], digits)}${unit}` : `${list.length} off`);
+export const tankWords = (d: Day) => (d.tanks.some((t) => t.reading !== null) ? offWords(tanksOff(d), 0, ' GAL') : '–');
+export const lottoWords = (d: Day) => (d.lotto ? offWords(lottoOff(d)) : '–');
+/** The Store Close, or the Store Sales he typed, less what the lines come to. One figure with one sign wherever it shows. */
+export const salesOff = (d: Day) => d.merchandiseOff || sums(d).salesOff;
+/** What that line is called: a day with no Store Close has only the Store Sales he typed. */
+export const offName = (d: Day) => (d.closeAt ? 'Store Close Difference' : 'Store Sales Difference');
+/** The lines and the Store Close do not meet, and he has not said why yet. */
+export const offWaits = (d: Day) => !!salesOff(d) && !(d.salesReviewed && d.note.trim());
 
 export interface Todo { id: string; name: string; words: string; opens: string; holds: boolean }
 /** What still holds Finish, then what can wait. Short or Over of any size never holds a day. */
@@ -236,12 +274,10 @@ export function left(d: Day): Todo[] {
   else if (!spent.length && !d.noExpenses) put(true, 'expenses', 'Expenses', '–', 'total:expenses');
   if (!d.count) put(true, 'deposit', 'Deposit', hasTally(d.countDraft) ? 'Count started' : '–', 'dep:cash');
   else if (hasTally(d.recountDraft)) put(true, 'deposit', 'Deposit', 'Recount started', 'dep:cash');
-  else if (recountDiffers(d)) put(true, 'deposit', 'Deposit', 'Recount differs', 'total:deposit');
   const checks = checksIn(d);
   if (waiting(checks)) put(true, 'checks', 'Checks', `${waiting(checks)} not confirmed`, 'dep:checks');
   else if (!checks.length && !d.noChecks && d.count) put(true, 'checks', 'Checks', '–', 'dep:checks');
-  const off = d.merchandiseOff || sums(d).salesOff;
-  if (off && !(d.salesReviewed && d.note.trim())) put(true, 'details', 'Sales Details', `Off ${money(Math.abs(off))}`, 'details');
+  if (offWaits(d)) put(true, 'details', 'Sales Details', money(salesOff(d)), 'details');
   if (d.figures.settlement.value && !d.note.trim()) put(true, 'settlement', FIELD_NAMES.settlement, 'No note', 'fig:settlement');
   if (!d.tanks.some((t) => t.reading !== null)) put(false, 'tanks', 'Tank Readings', '–', 'count:tanks');
   if (!d.lotto) put(false, 'lotto', 'Lotto Report', '–', 'count:lotto');
@@ -262,9 +298,9 @@ export const setFigure = (d: Day, k: Field, value: number): Day => {
   if (!d.departments.length && ['fuelSales', 'fuelDiscounts', 'nonFuel', 'otherDiscounts', 'tax'].includes(k) && was !== null && figures.storeSales.value !== null) {
     figures.storeSales = { ...figures.storeSales, value: cents(figures.storeSales.value + value - was) };
   }
-  // With departments in, a merchandise discount stands beside them: the lines and the Store Close no longer meet by that much.
-  const merchandiseOff = k === 'otherDiscounts' && d.departments.length ? cents(d.merchandiseOff + value - (was ?? 0)) : d.merchandiseOff;
-  return { ...d, figures, merchandiseOff, salesReviewed: ['scratch', 'draw', 'payouts', 'tax', 'storeSales', 'fuelSales', 'fuelDiscounts', 'nonFuel', 'otherDiscounts'].includes(k) ? false : d.salesReviewed };
+  // Departments are already net of discounts: with them in, a merchandise discount moves nothing else.
+  if (k === 'otherDiscounts' && d.departments.length) return { ...d, figures };
+  return { ...d, figures, salesReviewed: ['scratch', 'draw', 'payouts', 'tax', 'storeSales', 'fuelSales', 'fuelDiscounts', 'nonFuel', 'otherDiscounts'].includes(k) ? false : d.salesReviewed };
 };
 export const setDepartment = (d: Day, name: string, sales: number, items: number): Day => ({ ...d, salesReviewed: false, departments: d.departments.map((x) => (x.name === name ? { ...x, sales: cents(sales), items } : x)) });
 export const setGrade = (d: Day, name: string, gallons: number, gross: number): Day => ({ ...d, salesReviewed: false, grades: d.grades.map((x) => (x.name === name ? { ...x, gallons: cents(gallons), gross: cents(gross) } : x)) });
@@ -286,7 +322,7 @@ export function acceptClose(d: Day, c: Day): Day {
     figures[k] = { value: byHand ? mine.value : close, close };
   });
   return {
-    ...d, figures, closeAt: c.closeAt, singlesTax: c.singlesTax, merchandiseOff: c.merchandiseOff, salesReviewed: false, newer: null,
+    ...d, figures, closeAt: c.closeAt, closePdf: c.closePdf, olderCloses: d.closeAt ? [{ ...d, olderCloses: [], newer: null, finished: [] }, ...d.olderCloses] : d.olderCloses, singlesTax: c.singlesTax, merchandiseOff: c.merchandiseOff, salesReviewed: false, newer: null,
     departments: c.departments.map((x) => { const mine = d.departments.find((y) => y.name === x.name); return mine?.close && (mine.sales !== mine.close.sales || mine.items !== mine.close.items) ? { ...x, sales: mine.sales, items: mine.items } : x; }),
     grades: c.grades.map((x) => { const mine = d.grades.find((y) => y.name === x.name); return mine?.close && (mine.gross !== mine.close.gross || mine.gallons !== mine.close.gallons) ? { ...x, gross: mine.gross, gallons: mine.gallons } : x; }),
     chargeList: d.chargeList.length ? d.chargeList : c.chargeList,

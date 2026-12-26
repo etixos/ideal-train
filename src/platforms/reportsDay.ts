@@ -15,7 +15,7 @@ interface Seed {
   figures: Partial<Record<Field, number>>;
   singlesTax: number;
   payments: Pay[];
-  charges: [account: string, receipts: number[], state?: Charge['state']][];
+  charges: [account: string, receipts: number[], state?: Charge['state'], twin?: 'charge' | 'refund'][];
   bills?: number[];
   more?: Partial<Day>;
 }
@@ -34,10 +34,10 @@ function day(id: string, closeAt: string, s: Seed): Day {
       const items = itemsSold(name, sales).reduce((n, x) => n + x.qty, 0);
       return { name, sales, items, close: { sales, items } };
     }),
-    grades: Object.entries(s.fuel).map(([name, [gallons, gross, discount]]) => ({ name, gallons, gross, discount, close: { gallons, gross } })),
+    grades: Object.entries(s.fuel).map(([name, [gallons, gross, discount]]) => ({ name, gallons, gross, discount, close: { gallons, gross, discount } })),
     payments: s.payments.map((p, i): Payment => ({ id: `${id}-${i + 1}`, by: 'Cash', confirmed: true, from: 'register', ...p })),
-    chargeList: s.charges.map(([account, receipts, state], i) => ({ id: `${id}-c${i + 1}`, account, receipts, state: state ?? 'assigned' })),
-    count: s.bills ? { bills: bills(s.bills), cash: billsTotal(bills(s.bills)), at: 'After close' } : null,
+    chargeList: s.charges.map(([account, receipts, state, twin], i) => ({ id: `${id}-c${i + 1}`, account, receipts, state: state ?? 'assigned', ...(twin ? { twin: true, credit: twin === 'refund' } : {}) })),
+    count: s.bills ? { bills: bills(s.bills), cash: billsTotal(bills(s.bills)), at: closeAt } : null,
     changes: [{ at: closeAt, what: 'Store Close came in' }],
     ...s.more,
   };
@@ -58,12 +58,12 @@ const CHRISTMAS_EVE: Seed = {
   ],
   charges: [['Customer A', [81.5, 60]], ['Customer D', [62.25]], ['SAMPLE NAME', [36.25], 'unassigned'], ['Account Error', [18], 'settled']],
   more: {
-    tanks: TANKS([12, -5, 0]), drawer: bills([0, 0, 5, 10, 14, 30]), events: { delivery: 3000 },
-    changes: [{ at: 'Thu 11:52 PM', what: 'Store Close came in' }, { at: 'Fri 5:30 AM', what: 'Tank Readings came in' }, { at: 'Fri 8:14 AM', what: 'Sample Foods added, 412.00' }],
+    tanks: TANKS([12, -5, 0]), drawer: bills([0, 0, 5, 10, 14, 30]), events: { delivery: [['Regular', 2000], ['Diesel', 1000]] },
+    changes: [{ at: 'Thu, Dec 24, 11:52 PM', what: 'Store Close came in' }, { at: 'Fri, Dec 25, 5:30 AM', what: 'Tank Readings came in' }, { at: 'Fri, Dec 25, 8:14 AM', what: 'Sample Foods added, 412.00' }],
   },
 };
 
-const hard = day('2026-12-18', 'Fri 11:56 PM', {
+const hard = day('2026-12-18', 'Fri, Dec 18, 11:56 PM', {
   departments: [['Beer', 640.1], ['Kitchen', 455.35], ['Tobacco', 372.2], ['Pizza', 188.4], ['Beverages', 176.15], ['Singles', 140.9], ['Grocery', 92.3], ['Snacks', 84.6], ['Automotive and Household', 52], ['Propane', 47.98], ['Wings', 33.5], ['Pizza Hunks', 29.02], ['Gift Certificates', 25], ['Wine', 17.5], ['Tokens Out', 10]],
   merchandiseOff: -5,
   fuel: { Unleaded: [510, 1541, 11], Plus: [25, 88, 0], Super: [40, 142, 0], Ultra: [15, 60, 0], Diesel: [160, 586, 6] },
@@ -79,7 +79,7 @@ const hard = day('2026-12-18', 'Fri 11:56 PM', {
     { kind: 'otherCheck', name: 'Sample Rebate', amount: 40, by: 'Check', checkNo: '71034', from: 'typed' },
     { kind: 'account', name: 'Customer B', amount: 120, by: 'EFT', from: 'accounts' },
   ],
-  charges: [['Customer A', [90, 70]], ['Customer C', [82.5]], ['Account Error', [67.5], 'unverified']],
+  charges: [['Customer A', [90, 70]], ['Customer C', [82.5]], ['Account Error', [67.5], 'unverified'], ['Account Error', [45], 'unverified', 'charge'], ['Account Error', [45], 'unverified', 'refund']],
   bills: [4, 1, 60, 12, 10, 20],
   more: { tanks: TANKS([-18, 6, 31]), lotto: { drawSales: 140, drawPayouts: 95, scratchPayouts: 325, drawCredits: 0 }, drawer: bills([0, 0, 5, 10, 14, 30]), unlisted: [{ name: 'Sample Ice', amount: 7 }] },
 });
@@ -94,15 +94,15 @@ const TUESDAY: Seed = {
   bills: [1, 0, 30, 4, 3, 5],
   more: {
     noChecks: true, tanks: TANKS([7, 3, -2]), lotto: { drawSales: 70, drawPayouts: 55, scratchPayouts: 125, drawCredits: 0 }, drawer: bills([0, 0, 5, 10, 14, 30]),
-    isFinished: true, finished: [{ at: 'Tue 11:58 PM', short: -25.02 }],
-    late: [{ at: 'Wed 9:05 AM', what: 'Sample Ice added, 22.00', before: -25.02, after: -3.02 }],
-    changes: [{ at: 'Tue 11:50 PM', what: 'Store Close came in' }, { at: 'Tue 11:55 PM', what: 'Cash counted, 760.00' }, { at: 'Wed 9:05 AM', what: 'Sample Ice added, 22.00' }],
+    isFinished: true, finished: [{ at: 'Tue, Dec 22, 11:58 PM', short: -25.02 }],
+    late: [{ at: 'Wed, Dec 23, 9:05 AM', what: 'Sample Ice added, 22.00', before: -25.02, after: -3.02 }],
+    changes: [{ at: 'Tue, Dec 22, 11:50 PM', what: 'Store Close came in' }, { at: 'Tue, Dec 22, 11:55 PM', what: 'Cash counted, 760.00' }, { at: 'Tue, Dec 22, 11:58 PM', what: 'Finished' }, { at: 'Wed, Dec 23, 9:05 AM', what: 'Sample Ice added, 22.00' }],
   },
 };
 
 const DAYS: Day[] = [
-  day('2026-12-24', 'Thu 11:52 PM', CHRISTMAS_EVE),
-  day('2026-12-23', 'Wed 11:49 PM', {
+  day('2026-12-24', 'Thu, Dec 24, 11:52 PM', CHRISTMAS_EVE),
+  day('2026-12-23', 'Wed, Dec 23, 11:49 PM', {
     departments: [['Tobacco', 398.2], ['Beer', 351.75], ['Kitchen', 215.4], ['Beverages', 142.1], ['Snacks', 117.55], ['Grocery', 75]],
     fuel: { Unleaded: [350, 1056, 6], Plus: [15, 51, 0], Super: [25, 90, 0], Ultra: [5, 21, 0], Diesel: [90, 288, 0] },
     figures: { draw: 95, scratch: 705, tax: 100, network: 2310, charges: 162.5, payouts: 275, rounding: 0.05 },
@@ -114,27 +114,27 @@ const DAYS: Day[] = [
     ],
     charges: [['Customer A', [74.25]], ['Customer C', [48]], ['SAMPLE NAME', [40.25], 'unassigned']],
     bills: [2, 0, 30, 6, 8, 5],
-    more: { tanks: TANKS([4, 0, -9]), drawer: bills([0, 0, 5, 10, 14, 30]), events: { priceChange: true } },
+    more: { tanks: TANKS([4, 0, -9]), drawer: bills([0, 0, 5, 10, 14, 30]), events: { priceChange: true }, closePdf: false },
   }),
-  day('2026-12-22', 'Tue 11:50 PM', TUESDAY),
-  { ...emptyDay('2026-12-21'), payments: [{ id: '2026-12-21-1', kind: 'vendor', name: 'Sample Ice', amount: 35, by: 'Cash', confirmed: true, from: 'typed' }], changes: [{ at: 'Mon 4:20 PM', what: 'Sample Ice added, 35.00' }] },
+  day('2026-12-22', 'Tue, Dec 22, 11:50 PM', TUESDAY),
+  { ...emptyDay('2026-12-21'), payments: [{ id: '2026-12-21-1', kind: 'vendor', name: 'Sample Ice', amount: 35, by: 'Cash', confirmed: true, from: 'typed' }], changes: [{ at: 'Mon, Dec 21, 4:20 PM', what: 'Sample Ice added, 35.00' }] },
   {
-    ...day('2026-12-19', 'Sat 11:51 PM', { ...CHRISTMAS_EVE, payments: CHRISTMAS_EVE.payments.map((p) => (['vendor', 'expense'].includes(p.kind) ? { ...p, confirmed: true } : p.name === 'Customer B' ? { ...p, name: 'SAMPLE NAME', unassigned: true } : p)), more: { ...CHRISTMAS_EVE.more, events: {}, changes: [{ at: 'Sat 11:51 PM', what: 'Store Close came in' }] } }),
+    ...day('2026-12-19', 'Sat, Dec 19, 11:51 PM', { ...CHRISTMAS_EVE, payments: CHRISTMAS_EVE.payments.map((p) => (['vendor', 'expense'].includes(p.kind) ? { ...p, confirmed: true } : p.name === 'Customer B' ? { ...p, name: 'SAMPLE NAME', unassigned: true } : p)), more: { ...CHRISTMAS_EVE.more, events: {}, changes: [{ at: 'Sat, Dec 19, 11:51 PM', what: 'Store Close came in' }] } }),
     countDraft: { bills: { 100: 2, 20: 45 } },
   },
   hard,
 ];
 
 /** An account error put right before the report was opened keeps what was done about it. */
-const settled = (d: Day): Day => ({ ...d, fixes: Object.fromEntries(ticketsFor(d).filter((t) => t.kind === 'error').map((t) => [t.no, { what: 'payment', paidWith: 'Paid Later', why: 'Paid inside on the next ticket' }])) });
+const settled = (d: Day): Day => ({ ...d, fixes: Object.fromEntries(ticketsFor(d).filter((t) => t.kind === 'error' && d.chargeList.some((c) => c.state === 'settled' && c.receipts.includes(t.total))).map((t) => [t.no, { what: 'payment', paidWith: 'Paid Later', why: 'Paid inside on the next ticket' }])) });
 /** Every day that has something saved to it, by date. Any other day opens empty. */
 export const SAMPLE_DAYS: Record<string, Day> = Object.fromEntries(DAYS.map((d) => [d.id, settled(d)]));
-SAMPLE_DAYS['2026-12-22'].finished[0].copy = { ...SAMPLE_DAYS['2026-12-22'], payments: [], late: [] };
+SAMPLE_DAYS['2026-12-22'].finished[0].copy = { ...SAMPLE_DAYS['2026-12-22'], payments: [], noExpenses: true, late: [] };
 // A second Store Close for a finished day: one department came out 3.00 higher.
-SAMPLE_DAYS['2026-12-22'].newer = day('2026-12-22', 'Wed 6:10 AM', { ...TUESDAY, payments: [], more: undefined, departments: TUESDAY.departments.map(([n, x]) => [n, n === 'Snacks' ? 124.3 : x]) });
+SAMPLE_DAYS['2026-12-22'].newer = day('2026-12-22', 'Wed, Dec 23, 6:10 AM', { ...TUESDAY, payments: [], more: undefined, departments: TUESDAY.departments.map(([n, x]) => [n, n === 'Snacks' ? 124.3 : x]) });
 
 /** The Store Close a day without one gets when he imports it. */
-export const arrivalFor = (id: string): Day => day(id, `${dayName(id).slice(0, 3)} 11:53 PM`, {
+export const arrivalFor = (id: string): Day => day(id, `${dayName(id)}, 11:53 PM`, {
   departments: [['Beer', 388.4], ['Tobacco', 341.2], ['Kitchen', 176.9], ['Beverages', 118.35], ['Snacks', 104.15], ['Grocery', 51]],
   fuel: { Unleaded: [320, 960, 0], Plus: [12, 40.8, 0], Super: [22, 79.2, 0], Ultra: [5, 21, 0], Diesel: [84, 269, 0] },
   figures: { draw: 80, scratch: 620, tax: 88, network: 2140, charges: 96.5, payouts: 195, rounding: 0.03 },

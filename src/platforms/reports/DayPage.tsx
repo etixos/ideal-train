@@ -2,23 +2,38 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'r
 import { cx } from '../../ui';
 import { Fit, Key, PlusKey, Tag } from './parts';
 import { dayLines, opensRow, type Agree, type Row, type Section } from './lines';
-import { left } from './model';
+import { EXPENSE_KINDS, left, missing, type Day } from './model';
 import { keyOf, openerOf, resolve, useReport, type Ghost } from './state';
 
 /**
  * The Day tab. At rest the day's list stands in two columns; with a line open the same list stands in one, at the left, and
  * the open line takes the right. The line that was pressed keeps the height it had under the mouse.
  */
-/** A new line stands where it will land from the moment its boxes open. */
-function withNew(sections: Section[], ref: string, ghost: Ghost | null): Section[] {
-  const g = ghost ?? { section: { revenue: 'revenue', expenses: 'expenses', payments: 'payments', deposit: 'deposit', note: 'notes' }[keyOf(ref)]!, name: 'New', value: '–' };
+const OUTS = ['fig:payouts', 'out:vendor', 'out:expense', 'out:payroll', 'out:loan', 'out:atm', 'out:other', 'fig:driveOff'], ADJUSTS = ['fig:certificates', 'fig:loyalty', 'fig:rounding', 'fig:settlement'];
+/** Where a new line goes among a section's rows: after the last one that comes before it once it is saved. */
+function placeOf(d: Day, s: Section, near = ''): number {
+  const total = s.rows.findIndex((x) => x.ref === `total:${s.id}`), end = total < 0 ? s.rows.length : total;
+  if (s.id === 'expenses') {
+    const rank = (ref: string) => { const p = d.payments.find((x) => ref === `pay:${x.id}`); return p ? EXPENSE_KINDS.indexOf(p.kind) : -1; };
+    const mine = s.rows.map((x) => rank(x.ref)), after = mine.map((n) => n >= 0 && n <= EXPENSE_KINDS.indexOf(near as 'vendor')).lastIndexOf(true);
+    return after < 0 ? 0 : after + 1;
+  }
+  if (s.id === 'deposit') { const at = s.rows.findIndex((x) => x.ref === near); return at < 0 ? end : at + 1; }
+  if (s.id !== 'revenue') return end;
+  const order = ADJUSTS.includes(near) ? ADJUSTS : OUTS, whole = s.rows.findIndex((x) => x.ref === (order === OUTS ? 'total:paidOut' : 'total:adjustments'));
+  const ranks = s.rows.map((x) => order.indexOf(x.ref)), before = ranks.map((n) => n >= 0 && n <= order.indexOf(near)).lastIndexOf(true), next = ranks.findIndex((n) => n >= 0);
+  return before >= 0 ? before + 1 : next >= 0 ? next : whole >= 0 ? whole + 1 : end;
+}
+/** A new line stands where it will land from the moment its boxes open. Its amount, and the Total, wait for Save. */
+function withNew(d: Day, sections: Section[], ref: string, ghost: Ghost | null): Section[] {
+  const g: Ghost = ghost ?? { section: { revenue: 'revenue', expenses: 'expenses', payments: 'payments', deposit: 'deposit', note: 'notes' }[keyOf(ref)]!, name: 'New' };
   return sections.map((s) => {
     if (s.id !== g.section) return s;
-    const at = s.rows.findIndex((x) => x.ref === (s.id === 'revenue' ? 'total:paidOut' : `total:${s.id}`)), put = at < 0 ? s.rows.length : s.rows[at].kind === 'line' ? at + 1 : at;
-    return { ...s, add: undefined, rows: [...s.rows.slice(0, put), { ref, kind: 'line', name: g.name, value: g.value, tag: g.tag }, ...s.rows.slice(put)] };
+    const put = placeOf(d, s, g.near);
+    return { ...s, add: undefined, agree: undefined, rows: [...s.rows.slice(0, put), { ref, kind: 'line', name: g.name, value: s.id === 'notes' ? undefined : '–', tag: g.tag }, ...s.rows.slice(put)] };
   });
 }
-const ADD_NAMES = { revenue: 'Add Payout', expenses: 'Add Expense', payments: 'Add Account Payment', deposit: 'Add Check', note: 'Add Note' } as const;
+const ADD_NAMES = { revenue: 'Add Payout', expenses: 'Add Expense', payments: 'Add Account Payment', deposit: 'Add Check', note: "Add Day's Note" } as const;
 
 function Line({ row: r, on, narrow, onPress }: { row: Row; on: boolean; narrow?: boolean; onPress?: () => void }) {
   if (r.kind === 'group') return <h4 className={cx('rep-group', r.top && 'is-top')}>{r.name}</h4>;
@@ -50,8 +65,8 @@ function Part({ s, picked, narrow, press }: { s: Section; picked?: string; narro
       <header className="rep-section__head"><h3>{s.name}</h3>{add && !r.viewOnly && <PlusKey label={ADD_NAMES[s.add!]} onClick={() => press(add, null)} />}</header>
       {s.start && (
         <div className="rep-start">
-          <span>{r.day.closeAt ? '' : 'No Store Close'}</span>
-          {!r.viewOnly && <span className="rep-start__keys"><Key onClick={() => press(r.jobs.import, null)}>Import Store Close</Key><Key onClick={() => press('numbers:missing', null)}>Enter Numbers</Key></span>}
+          <span>No Store Close</span>
+          {!r.viewOnly && <span className="rep-start__keys"><Key onClick={() => press(r.jobs.import, null)}>Import Store Close</Key>{missing(r.day).length > 0 && <Key onClick={() => press('numbers:missing', null)}>Enter Numbers</Key>}</span>}
         </div>
       )}
       {s.rows.map((row) => (
@@ -67,23 +82,32 @@ export function DayPage() {
   const picked = r.path[0];
   const isOpen = !!picked;
   const page = useRef<HTMLDivElement>(null);
-  const kept = useRef<{ left: number; right: number; y: number | null; at: number; folded: boolean }>({ left: 0, right: 0, y: null, at: 0, folded: false });
+  const kept = useRef<{ left: number; right: number; y: number | null; ref: string; at: number; folded: boolean }>({ left: 0, right: 0, y: null, ref: '', at: -1000, folded: false });
   const order = useRef<string[] | undefined>(undefined);
   if (!isOpen) order.current = undefined;
   else order.current ??= [...r.day.departments].sort((a, b) => b.sales - a.sales).map((x) => x.name);
   const dayAt = useRef(r.day.id);
   if (dayAt.current !== r.day.id) { dayAt.current = r.day.id; order.current = isOpen ? [...r.day.departments].sort((a, b) => b.sales - a.sales).map((x) => x.name) : undefined; }
   const adding = picked?.startsWith('new:');
-  const sections = adding ? withNew(dayLines(r.day, order.current), picked, r.ghost) : dayLines(r.day, order.current);
+  const sections = adding ? withNew(r.day, dayLines(r.day, order.current), picked, r.ghost) : dayLines(r.day, order.current);
   const [menu, setMenu] = useState<{ ref: string; x: number; y: number } | null>(null);
 
   const press = (ref: string, boxes?: boolean) => {
+    kept.current.at = performance.now();
     if (!isOpen && page.current) {
-      const box = (id: string) => page.current!.querySelector<HTMLElement>(`[data-scroll="${id}"]`);
       const row = page.current.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`), scroller = row?.closest<HTMLElement>('[data-scroll]');
-      kept.current = { ...kept.current, left: box('left')?.scrollTop ?? 0, right: box('right')?.scrollTop ?? 0, y: row && scroller ? row.offsetTop - scroller.scrollTop : null, at: performance.now() };
+      kept.current = { ...kept.current, ref, y: row && scroller ? row.offsetTop - scroller.scrollTop : null };
     }
     r.open(ref, boxes);
+  };
+
+  // Another day starts at its top.
+  const shownDay = useRef(r.day.id);
+  if (shownDay.current !== r.day.id) { shownDay.current = r.day.id; kept.current = { ...kept.current, left: 0, right: 0 }; }
+  /** Scrolls only as far as it takes to see the whole line, both of its lines. */
+  const seen = (list: HTMLElement, row: HTMLElement) => {
+    if (row.offsetTop < list.scrollTop + 8) list.scrollTop = row.offsetTop - 32;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight - 8) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight + 32;
   };
 
   // The fold and the unfold: set the list where the pressed line was, or the columns where they were left.
@@ -96,7 +120,9 @@ export function DayPage() {
       return;
     }
     const list = el.querySelector<HTMLElement>('[data-scroll="list"]');
-    const row = list?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(picked)}"]`);
+    // The line he pressed keeps its height, even where another line of its group is the one picked.
+    const find = (ref: string) => list?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`);
+    const row = (kept.current.y !== null && find(kept.current.ref)) || find(picked);
     if (!list || !row) return;
     const y = kept.current.y ?? Math.round(list.clientHeight / 3), want = Math.max(0, row.offsetTop - y);
     const inner = list.firstElementChild as HTMLElement;
@@ -104,9 +130,10 @@ export function DayPage() {
     const short = want + list.clientHeight - list.scrollHeight;
     if (short > 0) inner.style.paddingBottom = `${24 + short}px`;
     list.scrollTop = want;
+    seen(list, find(picked) ?? row);
     kept.current.folded = kept.current.y !== null;
     kept.current.y = null;
-  }, [isOpen, r.todo === null]); // eslint-disable-line
+  }, [isOpen, r.todo === null, !isOpen && r.day.id]); // eslint-disable-line
   // Another line picked by key, by a figure at the top or from Left to Do: bring it into view, and no further.
   useLayoutEffect(() => {
     const list = page.current?.querySelector<HTMLElement>('[data-scroll="list"]');
@@ -114,9 +141,8 @@ export function DayPage() {
     if (!list || !row) return;
     // Just folded: the line stays exactly where it was pressed.
     if (kept.current.folded) kept.current.folded = false;
-    else if (row.offsetTop < list.scrollTop + 8) list.scrollTop = row.offsetTop - 32;
-    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight - 8) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight + 32;
-  }, [picked, adding && r.ghost?.section]); // eslint-disable-line
+    else seen(list, row);
+  }, [picked, adding && `${r.ghost?.section} ${r.ghost?.near}`]); // eslint-disable-line
   // The key he pressed is gone with what it closed: the line takes the keyboard, so the arrows, Return and Escape go on working.
   const last = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -150,7 +176,7 @@ export function DayPage() {
       <div className="rep-sheet rep-sheet--rest" ref={page} onContextMenu={rightClick}>
         {shortcuts}
         {(['left', 'right'] as const).map((side) => (
-          <div key={side} className={`rep-half rep-half--${side}`} data-scroll={side}>
+          <div key={side} className={`rep-half rep-half--${side}`} data-scroll={side} onScroll={(e) => { kept.current[side] = e.currentTarget.scrollTop; }}>
             <div className="rep-half__in">{sections.filter((s) => s.side === side).map((s) => <Part key={s.id} s={s} press={(ref) => press(ref)} />)}</div>
           </div>
         ))}
@@ -162,7 +188,7 @@ export function DayPage() {
       {shortcuts}
       <div className="rep-list" data-scroll="list">
         <div className="rep-list__in">
-          {r.todo ? <TodoList /> : sections.map((s) => <Part key={s.id} s={s} narrow picked={picked} press={(ref) => { if (ref === picked && ref !== 'numbers:missing' && r.path.length === 1 && !r.form) return; r.open(ref); }} />)}
+          {r.todo ? <TodoList press={(ref) => { kept.current.at = performance.now(); r.open(ref); }} /> : sections.map((s) => <Part key={s.id} s={s} narrow picked={picked} press={(ref) => { kept.current.at = performance.now(); if (ref === picked && ref !== 'numbers:missing' && r.path.length === 1 && !r.form) return; r.open(ref); }} />)}
         </div>
       </div>
       <OpenItem />
@@ -202,7 +228,7 @@ export function OpenItem() {
 }
 
 /** What is left, in place of the day's list. A finished job keeps its place. */
-function TodoList() {
+function TodoList({ press }: { press: (ref: string) => void }) {
   const r = useReport(), open = left(r.day);
   // A finished job shows its own figure, the same one its line has on the day.
   const rows = dayLines(r.day).flatMap((s) => s.rows), figure = (opens: string) => rows.find((x) => x.ref === (opens === 'dep:cash' ? 'total:deposit' : opens))?.value ?? 'Done';
@@ -213,7 +239,7 @@ function TodoList() {
     return (
       <>
         <h4 className="rep-group is-top">{name}</h4>
-        {mine.map(({ t, now }) => <Line key={t.id} row={{ ref: t.opens, kind: 'line', name: t.name, value: now ? now.words : figure(t.opens) }} on={r.path[0] === t.opens} onPress={openerOf(r.openers, r.day, t.opens) ? () => r.open(t.opens) : undefined} />)}
+        {mine.map(({ t, now }) => <Line key={t.id} row={{ ref: t.opens, kind: 'line', name: t.name, value: now ? now.words : figure(t.opens) }} on={r.path[0] === t.opens} onPress={openerOf(r.openers, r.day, t.opens) ? () => press(t.opens) : undefined} />)}
       </>
     );
   };

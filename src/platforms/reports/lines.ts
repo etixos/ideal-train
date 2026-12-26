@@ -1,4 +1,4 @@
-import { FIELD_NAMES, KIND_NAMES, EXPENSE_KINDS, checksIn, expensesOf, gradeSales, hasTally, live, money, shortWord, sums, unassigned, unverified, waiting, type Day, type Field, type PayKind, type Payment } from './model';
+import { FIELD_NAMES, KIND_NAMES, EXPENSE_KINDS, checksIn, checksKnown, expenseList, expensesKnown, expensesOf, gradeSales, hasTally, live, lottoWords, money, offName, offWaits, paymentsKnown, shortWord, sums, tankWords, unassigned, unverified, waiting, type Day, type Field, type PayKind, type Payment } from './model';
 
 /**
  * The day as one list of lines. The page at rest and the list beside an open line both draw this same list, so a line has one
@@ -25,7 +25,7 @@ export interface Row {
   top?: boolean;
 }
 export type Agree = 'expenses' | 'noExpenses' | 'checks' | 'noChecks';
-export interface Section { id: string; name: string; side: 'left' | 'right'; add?: AddTo; rows: Row[]; agree?: { what: Agree; label: string }; start?: boolean; text?: string }
+export interface Section { id: string; name: string; side: 'left' | 'right'; add?: AddTo; rows: Row[]; agree?: { what: Agree; label: string }; /** No Store Close is on the day: its key stands here until one is. */ start?: boolean; text?: string }
 
 interface Part { ref: string; name: string; n: number | null; words?: string; gallons?: number; always?: boolean }
 /** A group: its name, its lines, its Total. A group of one is just the line; a group with nothing in yet is its own line. */
@@ -52,14 +52,15 @@ export function dayLines(d: Day, order?: string[]): Section[] {
   const fig = (k: Field, words?: string): Part => ({ ref: `fig:${k}`, name: FIELD_NAMES[k], n: f(k), words });
   const departments = [...d.departments].sort((a, b) => (order ? order.indexOf(a.name) - order.indexOf(b.name) : b.sales - a.sales));
   const taxOff = d.figures.tax.close !== null && f('tax') !== null ? Math.round((f('tax')! - d.figures.tax.close) * 100) / 100 : 0;
-  const started = d.departments.length > 0 || Object.values(d.figures).some((x) => x.value);
+
+  const review = offWaits(d) ? 'Not reviewed' : undefined;
 
   const sales: Row[] = [
-    ...(d.departments.length ? group('total:merchandise', 'Merchandise', [...departments.map((x): Part => ({ ref: `dept:${x.name}`, name: x.name, n: x.sales, always: true })), { ref: 'diff:merchandise', name: 'Store Close Difference', n: d.merchandiseOff }], s.merchandise) : [{ ref: 'total:merchandise', kind: 'line', name: 'Merchandise', value: money(s.merchandise), top: true } as Row]),
+    ...(d.departments.length ? group('total:merchandise', 'Merchandise', [...departments.map((x): Part => ({ ref: `dept:${x.name}`, name: x.name, n: x.sales, always: true })), { ref: 'diff:merchandise', name: offName(d), n: d.merchandiseOff, words: review }], s.merchandise) : [{ ref: 'total:merchandise', kind: 'line', name: 'Merchandise', value: money(s.merchandise), top: true } as Row]),
     ...group('total:lottery', 'Lottery', [fig('draw'), fig('scratch')], s.lottery),
     ...(d.singlesTax ? group('total:tax', 'Tax', [{ ref: 'fig:tax', name: 'Tax', n: Math.round(((d.figures.tax.close ?? 0) - d.singlesTax) * 100) / 100 }, { ref: 'fig:singles', name: 'Singles Tax', n: d.singlesTax }, { ref: 'diff:tax', name: 'Store Close Difference', n: taxOff }], s.tax) : [{ ref: 'fig:tax', kind: 'line', name: 'Tax', value: money(s.tax), top: true } as Row]),
     ...(d.grades.length ? group('total:fuel', 'Fuel', d.grades.map((g): Part => ({ ref: `grade:${g.name}`, name: g.name, n: gradeSales(g), gallons: g.gallons, always: true })), s.fuel, true, s.gallons) : [{ ref: 'total:fuel', kind: 'line', name: 'Fuel', value: money(s.fuel), top: true } as Row]),
-    ...(s.salesOff ? [{ ref: 'diff:sales', kind: 'line', name: 'Store Close Difference', value: money(s.salesOff), top: true } as Row] : []),
+    ...(s.salesOff ? [{ ref: 'diff:sales', kind: 'line', name: offName(d), value: money(s.salesOff), words: review, top: true } as Row] : []),
     { ref: 'total:sales', kind: 'final', name: 'Total Sales', value: s.sales === null ? '–' : `$${money(s.sales)}` },
   ];
 
@@ -78,28 +79,26 @@ export function dayLines(d: Day, order?: string[]): Section[] {
     { ref: 'total:short', kind: 'line', name: shortWord(s.short), value: s.short === null ? '–' : money(Math.abs(s.short)), strong: true, red: s.short !== null && s.short < 0 },
   ];
 
-  const spent = d.payments.filter((p) => ['vendor', 'expense', 'payroll'].includes(p.kind));
+  const spent = expenseList(d);
   const sorts = (k: PayKind) => (k !== 'vendor' && spent.some((p) => p.kind !== k) && spent.filter((p) => p.kind === k).length === 1 ? (k === 'expense' ? 'Store Expense' : KIND_NAMES[k]) : undefined);
-  const listed = [...spent].sort((a, b) => ['vendor', 'expense', 'payroll'].indexOf(a.kind) - ['vendor', 'expense', 'payroll'].indexOf(b.kind));
   const accounts = d.payments.filter((p) => p.kind === 'account');
   const checks = checksIn(d);
-  const expensesKnown = expensesOf(d).length > 0 || d.noExpenses;
   const words = (n: number) => (n ? `${n} not confirmed` : undefined);
 
   return [
-    { id: 'sales', name: 'Sales', side: 'left', rows: sales, start: !d.closeAt && (!started || Object.values(d.figures).some((x) => x.value === null)) },
+    { id: 'sales', name: 'Sales', side: 'left', rows: sales, start: !d.closeAt },
     { id: 'revenue', name: 'Revenue', side: 'right', add: 'revenue', rows: revenue },
     {
       id: 'expenses', name: 'Expenses', side: 'right', add: 'expenses',
-      rows: [...listed.map((p) => payRow(p, sorts(p.kind))), { ref: 'total:expenses', kind: 'total', name: 'Total', value: expensesKnown ? money(s.expenses) : '–' }],
-      agree: waiting(expensesOf(d)) ? { what: 'expenses', label: 'Confirm All' } : !expensesKnown ? { what: 'noExpenses', label: 'No Expenses' } : undefined,
+      rows: [...spent.map((p) => payRow(p, sorts(p.kind))), { ref: 'total:expenses', kind: 'total', name: 'Total', value: expensesKnown(d) ? money(s.expenses) : '–' }],
+      agree: waiting(expensesOf(d)) ? { what: 'expenses', label: 'Confirm All' } : !expensesKnown(d) ? { what: 'noExpenses', label: 'No Expenses' } : undefined,
     },
-    { id: 'payments', name: 'Account Payments', side: 'right', add: 'payments', rows: [...accounts.map((p) => ({ ...payRow({ ...p, confirmed: true }), ...(p.unassigned && !p.error ? { words: 'Not assigned' } : {}) })), { ref: 'total:payments', kind: 'total', name: 'Total', value: accounts.length || d.closeAt || started ? money(s.accountPayments) : '–' }] },
+    { id: 'payments', name: 'Account Payments', side: 'right', add: 'payments', rows: [...accounts.map((p) => ({ ...payRow({ ...p, confirmed: true }), ...(p.unassigned && !p.error ? { words: 'Not assigned' } : {}) })), { ref: 'total:payments', kind: 'total', name: 'Total', value: paymentsKnown(d) ? money(s.accountPayments) : '–' }] },
     {
       id: 'deposit', name: 'Deposit', side: 'right', add: 'deposit',
       rows: [
         { ref: 'dep:cash', kind: 'line', name: 'Cash', value: money(s.cash), words: !d.count && hasTally(d.countDraft) ? 'Count started' : hasTally(d.recountDraft) ? 'Recount started' : undefined },
-        { ref: 'dep:checks', kind: 'line', name: 'Checks', value: checks.length || d.noChecks || d.count ? money(s.checks) : '–', words: words(waiting(checks)) },
+        { ref: 'dep:checks', kind: 'line', name: 'Checks', value: checksKnown(d) ? money(s.checks) : '–', words: words(waiting(checks)) },
         { ref: 'total:deposit', kind: 'total', name: 'Total', value: money(s.deposit) },
       ],
       agree: waiting(checks) ? { what: 'checks', label: 'Confirm Checks' } : d.count && !checks.length && !d.noChecks ? { what: 'noChecks', label: 'No Checks' } : undefined,
@@ -107,8 +106,8 @@ export function dayLines(d: Day, order?: string[]): Section[] {
     {
       id: 'counts', name: 'Counts', side: 'right',
       rows: [
-        { ref: 'count:tanks', kind: 'line', name: 'Tank Readings', value: d.tanks.some((t) => t.reading !== null) ? 'Entered' : '–' },
-        { ref: 'count:lotto', kind: 'line', name: 'Lotto Report', value: d.lotto ? 'Entered' : '–' },
+        { ref: 'count:tanks', kind: 'line', name: 'Tank Readings', value: tankWords(d) },
+        { ref: 'count:lotto', kind: 'line', name: 'Lotto Report', value: lottoWords(d) },
         { ref: 'count:drawer', kind: 'line', name: 'Change Drawer', value: d.drawer ? money(Object.entries(d.drawer).reduce((n, [b, q]) => n + Number(b) * q, 0)) : '–' },
       ],
     },

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { FIRST_DAY, SAMPLE_DAYS } from '../reportsDay';
 import { EXPENSE_KINDS, TODAY, checksIn, emptyDay, expensesOf, left, now, reopensFor, sums, type Day, type Payment, type Todo } from './model';
 import { ticketsOf } from './fixes';
@@ -33,9 +33,11 @@ export interface SaveHow {
   stay?: boolean;
   /** What is open afterwards. */
   path?: string[];
+  /** The answer is worth reading before the next job: Left to Do waits on it. */
+  read?: (d: Day) => boolean;
 }
-/** The new line while its boxes are open: where it will land, and what is typed so far. */
-export interface Ghost { section: string; name: string; value: string; tag?: string }
+/** The new line while its boxes are open: where it will land, and its name so far. Its amount shows once it is saved, with the new Total. */
+export interface Ghost { section: string; name: string; tag?: string; /** The line it joins, when it adds to one. */ near?: string }
 export interface Filter { sort: string; type: string; tender: string; rung: string; time: string; amount: string }
 export const NO_FILTER: Filter = { sort: 'Latest', type: 'All', tender: 'All', rung: 'All', time: 'All', amount: 'All' };
 
@@ -55,7 +57,8 @@ interface Report {
   open: (ref: string, form?: boolean) => void;
   /** The same, from the frame: whatever tab he is on, it opens on Day. */
   openOnDay: (ref: string, form?: boolean) => void;
-  into: (ref: string) => void;
+  /** `boxes`: straight to its boxes. Saved or cancelled, they give back what they were pressed in. */
+  into: (ref: string, boxes?: boolean) => void;
   back: () => void;
   close: () => void;
   edit: () => void;
@@ -64,8 +67,13 @@ interface Report {
   /** Puts the boxes away. A line that has nothing to show yet closes. */
   endEdit: (stay?: boolean) => void;
   goTo: (id: string, path?: string[]) => void;
-  /** Saves a change to the day it was made on, and writes it down. */
-  save: (what: string, change: (d: Day) => Day, how?: SaveHow) => void;
+  /** Saves a change to the day it was made on, and writes it down. False when it did not save: what was typed stays. */
+  save: (what: string, change: (d: Day) => Day, how?: SaveHow) => boolean;
+  /** A save did not go through, and what tries it again. */
+  unsaved: boolean;
+  tryAgain: () => void;
+  /** When something was last confirmed or taken back, so a second press on that spot does nothing. */
+  agreedAt: RefObject<number>;
   /** Keeps a count that is not finished. Nothing is written down for it. */
   keep: (change: (d: Day) => Day) => void;
   /** Every day with something saved to it. */
@@ -125,9 +133,11 @@ export function resolve(d: Day, ref: string): string {
   }
   return ref;
 }
+/** The line that stands picked in the list. Tax and Singles Tax open their Total, so the picked line and the title say one amount. */
+const lineOf = (d: Day, ref: string) => (d.singlesTax && ['fig:tax', 'fig:singles', 'diff:tax'].includes(ref) ? 'total:tax' : !d.singlesTax && ref === 'total:tax' ? 'fig:tax' : ref);
 export const openerOf = (openers: Openers, d: Day, ref: string): Opener | undefined => openers[kindOf(resolve(d, ref))];
 
-export function ReportProvider({ openers, jobs, viewOnly, children }: { openers: Openers; jobs: Jobs; viewOnly: boolean; children: ReactNode }) {
+export function ReportProvider({ openers, jobs, viewOnly, failNext, onFailed, children }: { openers: Openers; jobs: Jobs; viewOnly: boolean; /** The next save does not go through, to see what the page does. */ failNext?: boolean; onFailed?: () => void; children: ReactNode }) {
   const [days, setDays] = useState<Record<string, Day>>(SAMPLE_DAYS);
   const [dayId, setDayId] = useState(FIRST_DAY);
   const [tab, setTabNow] = useState<Tab>('day');
@@ -141,6 +151,14 @@ export function ReportProvider({ openers, jobs, viewOnly, children }: { openers:
   const editor = useRef<Editor | null>(null);
   const confirmed = useRef<{ day: string; ids: string[] } | null>(null);
   const cameFrom = useRef<Tab>('day');
+  const agreedAt = useRef(-1000);
+  /** What was open before the boxes of an empty line took its place. Cancel goes back to it. */
+  const before = useRef<string[]>([]);
+  /** The line inside an open one whose boxes were opened without looking at it first. */
+  const straight = useRef<string | null>(null);
+  const held = useRef<{ calls: (() => void)[]; form: boolean; fresh: boolean }>({ calls: [], form: false, fresh: false });
+  const [unsaved, setUnsaved] = useState(false);
+  const saved = useRef(true);
 
   const dayOf = (id: string) => days[id] ?? emptyDay(id);
   const day = dayOf(dayId);
@@ -160,13 +178,16 @@ export function ReportProvider({ openers, jobs, viewOnly, children }: { openers:
     else act();
   };
   /** `boxes` false is a line walked past with the arrows: it is only looked at, so an empty one does not take the keyboard. */
-  const show = (ref: string, boxes?: boolean, d = day, on: Tab = tab) => {
+  const show = (pressed: string, boxes?: boolean, d = day, on: Tab = tab) => {
+    const ref = lineOf(d, pressed), was = paths[on], drafting = form && was.length === 1 && startsEmpty(d, was[0]);
+    if (!drafting) before.current = was;
     setPath([ref], on);
     setForm(canForm(d, ref) && (boxes ?? startsEmpty(d, ref)));
   };
   const goTo: Report['goTo'] = (id, straight) => guard(() => {
     if (id > TODAY && !days[id]) return;
-    const next = dayOf(id), line = paths.day[0];
+    const next = dayOf(id), line = paths.day[0] && lineOf(next, paths.day[0]);
+    before.current = [];
     setDayId(id);
     setTodo(null);
     if (straight) { setTabNow('day'); setPath(straight, 'day'); setForm(false); return; }
@@ -177,41 +198,63 @@ export function ReportProvider({ openers, jobs, viewOnly, children }: { openers:
     setPath([paths.register[0]], 'register');
   });
 
-  const save: Report['save'] = (what, change, { reopen = true, dayId: id = dayId, stay, path: then } = {}) => {
+  const save: Report['save'] = (what, change, how = {}) => {
+    const { reopen = true, dayId: id = dayId, stay, path: then, read } = how;
+    if (failNext) {
+      // One press can save to two days. Both are held, and both go when he tries again.
+      if (!held.current.fresh) {
+        held.current = { calls: [], form, fresh: true };
+        queueMicrotask(() => { held.current.fresh = false; onFailed?.(); });
+      }
+      held.current.calls.push(() => latest.current(what, change, { dayId: id, ...how }));
+      saved.current = false;
+      setUnsaved(true);
+      return false;
+    }
+    saved.current = true;
+    held.current = { calls: [], form: false, fresh: false };
+    setUnsaved(false);
     const was = dayOf(id);
     let next = change(was);
     const line = { at: now(), what };
-    next = { ...next, changes: [...next.changes, line] };
+    next = { ...next, changes: [...next.changes, ...(was.isFinished && reopen && what !== 'Reopened' ? [{ at: line.at, what: 'Reopened' }] : []), line] };
     if (was.isFinished) {
       if (reopen) next = { ...next, isFinished: false };
       else next = { ...next, late: [...next.late, { ...line, before: sums(was).short, after: sums(next).short }] };
     }
     setDays((x) => ({ ...x, [id]: next }));
     // Saved: the boxes close and the line stays open, with its new figure.
-    if (stay) return;
+    if (stay) return true;
     editor.current = null;
     setForm(false);
     if (then) setPath(then);
+    else if (path.length > 1 && straight.current === path[path.length - 1]) setPath(path.slice(0, -1));
+    straight.current = null;
     // From Left to Do, a job that is done hands over to the next one.
-    if (todo && id === dayId) {
+    if (todo && id === dayId && !read?.(next)) {
       const open = left(next), at = todo.findIndex((t) => t.opens === path[0]);
       if (at >= 0 && !open.some((t) => t.id === todo[at].id)) {
         const after = [...todo.slice(at + 1), ...todo.slice(0, at)].find((t) => open.some((o) => o.id === t.id) && openerOf(openers, next, t.opens));
         if (after) show(after.opens, undefined, next);
       }
     }
+    return true;
   };
+  const latest = useRef(save);
+  latest.current = save;
   const keep: Report['keep'] = (change) => setDays((x) => ({ ...x, [dayId]: change(x[dayId] ?? emptyDay(dayId)) }));
   const confirm: Report['confirm'] = (ids, yes, stay) => {
     const names = day.payments.filter((p) => ids.includes(p.id));
     if (!names.length) return;
+    agreedAt.current = performance.now();
     confirmed.current = yes ? { day: dayId, ids } : null;
     save(`${names.length === 1 ? names[0].name : `${names.length} payments`} ${yes ? 'confirmed' : 'not confirmed'}`, (d) => ({ ...d, payments: d.payments.map((p) => (ids.includes(p.id) ? { ...p, confirmed: yes } : p)) }), { reopen: names.some((p) => reopensFor(p.kind)), stay });
   };
   const waitingIds = (list: Payment[]) => list.filter((p) => !p.confirmed).map((p) => p.id);
 
   const value: Report = {
-    day, tab, viewOnly, openers, jobs, path, form, todo, query, dayOf, save, keep, days, ghost, setGhost, filter, setFilter, confirm, goTo, guard,
+    day, tab, viewOnly, openers, jobs, path, form, todo, query, dayOf, save, keep, days, ghost, setGhost, filter, setFilter, confirm, goTo, guard, unsaved, agreedAt,
+    tryAgain: () => { const go = () => { const { calls } = held.current; held.current = { calls: [], form: false, fresh: false }; setUnsaved(false); calls.forEach((f) => f()); }; if (held.current.form || !form) go(); else guard(go); },
     setTab: (t) => guard(() => {
       setForm(false);
       // Day pressed while on Day puts the two columns back.
@@ -221,18 +264,22 @@ export function ReportProvider({ openers, jobs, viewOnly, children }: { openers:
     }),
     open: (ref, boxes) => guard(() => { if (ref.startsWith('new:')) setTodo(null); show(ref, boxes); }),
     openOnDay: (ref, boxes) => guard(() => { setTabNow('day'); setTodo(null); if (query) { setQueryNow(''); setPath(['tickets:all'], 'register'); } show(ref, boxes, day, 'day'); }),
-    into: (ref) => guard(() => { setPath([...path, ref]); setForm(startsEmpty(day, ref)); }),
+    into: (ref, boxes) => guard(() => { straight.current = boxes ? ref : null; setPath([...path, ref]); setForm(canForm(day, ref) && (!!boxes || startsEmpty(day, ref))); }),
     back: () => guard(() => { if (path.length < 2) return; setForm(startsEmpty(day, path[path.length - 2])); setPath(path.slice(0, -1)); }),
     close: () => guard(() => { setForm(false); setTodo(null); setPath(tab === 'day' ? [] : [path[0]]); }),
     canEdit: (ref) => canForm(day, ref),
-    edit: () => { if (path.length && canForm(day, path[path.length - 1])) setForm(true); },
+    edit: () => { straight.current = null; if (path.length && canForm(day, path[path.length - 1])) setForm(true); },
     endEdit: (stay) => {
       editor.current = null;
-      const at = path[path.length - 1], up = path.slice(0, -1);
-      if (!stay && at && startsEmpty(day, at)) setPath(up);
+      if (held.current.form) { held.current = { calls: [], form: false, fresh: false }; setUnsaved(false); }
+      const at = path[path.length - 1];
+      // Nothing there yet: back to what was open before it. In Left to Do the job stays picked, a dash with its keys.
+      if (!stay && path.length > 1 && straight.current === at) setPath(path.slice(0, -1));
+      else if (!stay && at && startsEmpty(day, at) && !(todo && path.length === 1)) setPath(path.length > 1 ? path.slice(0, -1) : tab === 'day' ? before.current : path);
       setForm(false);
     },
     agree: (what) => {
+      agreedAt.current = performance.now();
       if (what === 'expenses') confirm(waitingIds(expensesOf(day)), true);
       else if (what === 'checks') confirm(waitingIds(checksIn(day)), true);
       else if (what === 'noExpenses') save('No Expenses', (d) => ({ ...d, noExpenses: true }), { reopen: false });
@@ -260,13 +307,17 @@ export function ReportProvider({ openers, jobs, viewOnly, children }: { openers:
       const act = ask;
       setAsk(null);
       if (how === 'keep' || !act) return;
-      if (how === 'save' && !editor.current?.save()) return;
+      saved.current = true;
+      if (how === 'save' && (!editor.current?.save() || !saved.current)) return;
+      if (held.current.form && saved.current) { held.current = { calls: [], form: false, fresh: false }; setUnsaved(false); }
       editor.current = null;
       act();
     },
     setEditor: (e) => { editor.current = e; },
     setQuery: (q) => {
-      if (q && !query) { cameFrom.current = tab; if (editor.current?.dirty) return guard(() => value.setQuery(q)); }
+      if (q && !query) cameFrom.current = tab;
+      // The boxes would go with what the search puts in their place.
+      if (q !== query && editor.current?.dirty) return guard(() => value.setQuery(q));
       setQueryNow(q);
       if (!q) setPath(['tickets:all'], 'register');
       if (q) { setTabNow('register'); setForm(false); } else if (query) setTabNow(cameFrom.current);

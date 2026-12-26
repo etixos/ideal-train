@@ -1,5 +1,5 @@
 import { Columns2, Monitor, Moon, Square, Sun } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TokenTable } from '../lab/TokenField';
 import { Page, Section, SimulationNote } from '../lab/Page';
 import { IPadSim, IPhoneSim, MacSim, PlatformScope, WebSim, type IPadLayout } from '../platforms/Simulations';
@@ -87,12 +87,27 @@ export function Platforms() {
   const [step, setStep] = useState<Step>('list');
   const [orderId, setOrderId] = useState(ORDERS[0].id);
   const [layout, setLayout] = useState<IPadLayout>('full');
-  const [zoom, setZoom] = useState(0.8);
+  const [simZoom, setSimZoom] = useState(0.8);
+  /** The Reports window's own scale: what fits, until the slider says otherwise. */
+  const [reportZoom, setReportZoom] = useState(0.8);
+  const [scaled, setScaled] = useState(false);
+  const [failNext, setFailNext] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   const [reportWidth, setReportWidth] = useState('1288');
   const [signedIn, setSignedIn] = useState<'edit' | 'view'>('edit');
   const [appearance, setAppearance] = useState<'lab' | 'light' | 'dark'>('lab');
   const reports = mode === 'single' && platform === 'macos' && macApp === 'reports';
   const ap = appearance === 'lab' ? undefined : appearance;
+  const zoom = reports ? reportZoom : simZoom;
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el || !reports || scaled) return;
+    const fit = () => { const look = getComputedStyle(el), room = el.clientWidth - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight); setReportZoom(Math.min(1, Math.max(0.4, Math.floor((room / Number(reportWidth)) * 20) / 20))); };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [reports, reportWidth, scaled]);
   const shared = { step, onStep: setStep, orderId, onOrder: setOrderId, layout, appearance: ap };
 
   return (
@@ -120,6 +135,7 @@ export function Platforms() {
                 <>
                   <Select aria-label="Window size" value={reportWidth} onChange={setReportWidth} options={REPORT_WINDOWS} />
                   <SegmentedControl size="sm" value={signedIn} onChange={setSignedIn} options={[{ value: 'edit', label: 'Can Edit' }, { value: 'view', label: 'View Only' }]} aria-label="Signed in as" />
+                  <Button size="sm" aria-pressed={failNext} onClick={() => setFailNext(!failNext)}>{failNext ? 'Next Save Fails' : 'Fail the Next Save'}</Button>
                 </>
               ) : (
                 <Select aria-label="Device" value={device[platform]} onChange={(v) => setDevice({ ...device, [platform]: v })} options={DEVICES[platform]} />
@@ -127,14 +143,14 @@ export function Platforms() {
               {platform === 'ipados' && <Select aria-label="Multitasking" value={layout} onChange={(v) => setLayout(v as IPadLayout)} options={[{ value: 'full', label: 'Full screen' }, { value: 'split-23', label: 'Split View ⅔' }, { value: 'split-12', label: 'Split View ½ (compact)' }, { value: 'slide-over', label: 'Slide Over' }]} />}
               <div className="spacer" />
               <span className="t-footnote c-secondary">Scale</span>
-              <Slider aria-label="Preview scale" value={zoom} min={0.4} max={1} step={0.05} onChange={setZoom} format={(v) => `${Math.round(v * 100)}%`} className="" />
+              <Slider aria-label="Preview scale" value={zoom} min={0.4} max={1} step={0.05} onChange={(v) => { if (reports) { setScaled(true); setReportZoom(v); } else setSimZoom(v); }} format={(v) => `${Math.round(v * 100)}%`} className="" />
             </div>
-            <div className="platform-stage">
+            <div className="platform-stage" ref={stage}>
               <Scaled zoom={platform === 'web' && device.web === 'desktop' ? 1 : zoom}>
                 <div style={{ width: platform === 'web' && device.web === 'desktop' ? 'min(1100px, 100%)' : undefined, minWidth: platform === 'web' && device.web === 'desktop' ? 760 : undefined }}>
                   {reports ? (
                     <ThemeScope platform="macos" mode="diamond" appearance={ap} surface={false}>
-                      <ReportsMacSim width={Number(reportWidth)} viewOnly={signedIn === 'view'} />
+                      <ReportsMacSim width={Number(reportWidth)} viewOnly={signedIn === 'view'} failNext={failNext} onFailed={() => setFailNext(false)} />
                     </ThemeScope>
                   ) : (
                     <Sim platform={platform} device={device[platform]} {...shared} />

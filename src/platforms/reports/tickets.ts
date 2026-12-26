@@ -127,7 +127,7 @@ export function ticketsFor(d: Day): Ticket[] {
   // Account charges are fills of exactly what was charged. The fuel that is left makes the cash and the cards come out even.
   const rest = d.grades.map((g) => ({ name: g.name, left: penny(gradeSales(g)) }));
   const fills: { grade: string; c: number; paid: Ticket['paid']; account?: string }[] = [];
-  d.chargeList.filter((x) => x.state !== 'settled').forEach((x) => x.receipts.forEach((amount) => {
+  d.chargeList.filter((x) => x.state !== 'settled' && !x.twin).forEach((x) => x.receipts.forEach((amount) => {
     const g = [...rest].sort((a, b) => b.left - a.left)[0];
     g.left -= penny(amount);
     fills.push({ grade: g.name, c: penny(amount), paid: 'Account', account: x.account });
@@ -163,7 +163,7 @@ export function ticketsFor(d: Day): Ticket[] {
     { kind: 'void', paid: 'Card', lines: [{ name: 'Sample Lager 30pk', dept: 'Beer', qty: 1, amount: 27.99 }], tax: 0, cents: 2799 },
     { kind: 'refund', paid: 'Cash', lines: [{ name: 'Sample Motor Oil', dept: 'Automotive', qty: 1, amount: 7.99 }], tax: 0, cents: 799 },
     { kind: 'refund', paid: 'Cash', wasCard: true, lines: [{ name: 'Sample Phone Charger', dept: 'Automotive', qty: 1, amount: 12.49 }], tax: 0, cents: 1249 },
-    ...d.chargeList.filter((x) => x.state === 'settled' && !x.id.startsWith('fix-')).flatMap((x) => x.receipts.map((amount): Draft => ({ kind: 'error', paid: 'Account', account: x.account, where: 'Inside', lines: [{ name: 'Unleaded', grade: 'Unleaded', gallons: cents(amount / 2.99), qty: 1, amount }], tax: 0, cents: penny(amount) }))),
+    ...d.chargeList.filter((x) => x.twin || (x.state === 'settled' && !x.id.startsWith('fix-'))).flatMap((x) => x.receipts.map((amount): Draft => ({ kind: x.credit ? 'refund' : 'error', paid: 'Account', account: x.account, where: 'Inside', lines: [{ name: 'Unleaded', grade: 'Unleaded', gallons: cents(amount / 2.99), qty: 1, amount }], tax: 0, cents: penny(amount) }))),
   );
   const start = 40000 + Number(d.id.slice(-2)) * 317;
   const out = drafts

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Choose, DateBox, Facts, Field, Fit, Form, Key, Open, Table, Under, asNumber, typed, wrong, type Box, type Question } from './parts';
+import { Chk, Choose, DateBox, Facts, Field, Fit, Form, Key, NoteText, Open, Table, Under, Words, asNumber, typed, wrong, type Box, type Question } from './parts';
 import { CUSTOMERS, DRAWER_KINDS, EMPLOYEES, EXPENSE_KINDS, FIELD_NAMES, KIND_NAMES, MONEY_IN, STORE_EXPENSES, VENDORS, cents, dayName, dollars, live, money, putPayment, reopensFor, setFigure, takePayment, type Day, type Field as FieldKey, type PaidBy, type PayKind, type Payment } from './model';
 import { keyOf, useReport, type Openers } from './state';
 
@@ -96,8 +96,8 @@ function PayForm({ section, was }: { section: Section; was?: Payment }) {
   useEffect(() => {
     if (was) return;
     const place = isFigure(kind) ? 'revenue' : EXPENSE_KINDS.includes(kind) ? 'expenses' : kind === 'account' ? 'payments' : isIn(kind) ? 'deposit' : 'revenue';
-    r.setGhost({ section: place, name: isFigure(kind) ? kindName(kind) : name || addTitle(kind, section).replace('Add', 'New'), value: amount === null ? '–' : money(amount), tag: pay && !['revenue'].includes(place) ? byNow : undefined });
-  }, [kind, name, amount, byNow]); // eslint-disable-line
+    r.setGhost({ section: place, name: isFigure(kind) ? kindName(kind) : name || addTitle(kind, section).replace('Add', 'New'), tag: pay && place !== 'revenue' ? byNow : undefined, near: isFigure(kind) ? kind : place === 'revenue' ? `out:${kind}` : place === 'deposit' ? (byNow === 'Check' ? 'dep:checks' : 'dep:cash') : kind });
+  }, [kind, name, byNow]); // eslint-disable-line
   useEffect(() => () => r.setGhost(null), []); // eslint-disable-line
 
   const taken = () => {
@@ -119,7 +119,8 @@ function PayForm({ section, was }: { section: Section; was?: Payment }) {
     }
     if (!now) return false;
     const ask = sure ? null : taken();
-    if (ask) { setQuestion(ask); return false; }
+    setQuestion(ask);
+    if (ask) return false;
     const reopen = reopensFor(now.kind) || (!!was && reopensFor(was.kind));
     // Changed by hand, a register check waits for a yes again.
     const p: Payment = was?.from === 'register' ? { ...now, confirmed: isIn(now.kind) && now.by === 'Check' ? false : was.confirmed } : now;
@@ -134,7 +135,8 @@ function PayForm({ section, was }: { section: Section; was?: Payment }) {
     if (was && why.trim()) r.save(`${was.name} marked as error, ${money(was.amount)}`, (x) => putPayment(x, { ...was, error: why.trim() }), { reopen: reopensFor(was.kind) });
   };
   const keep = () => setQuestion(null);
-  const three = (words: string): Question => ({ words, keys: [{ label: was ? 'Discard Edit' : "Don't Add", act: r.endEdit }, { label: 'Keep Editing', act: keep }, { label: was ? 'Save Anyway' : 'Add Anyway', act: () => write(true), blue: true }] });
+  // The page just caught a likely mistake, so the main key is the one that goes back to it. It stands where Save stood.
+  const three = (words: string): Question => ({ words, keys: [{ label: was ? 'Discard Edit' : "Don't Add", act: () => r.endEdit() }, { label: was ? 'Save Anyway' : 'Add Anyway', act: () => write(true) }, { label: 'Keep Editing', act: keep, blue: true }] });
   const asks: Question | null = question === 'delete' ? { words: `Delete ${dollars(was!.amount)}?`, keys: [{ label: 'Keep', act: keep }, { label: 'Delete', act: remove, danger: true }] }
     : question === 'error' ? { words: 'Why', box: { value: why, onChange: setWhy, onEnter: markError, error: whyTried && !why.trim() ? 'Needed' : null }, keys: [{ label: 'Keep', act: keep }, { label: 'Mark as Error', act: markError, danger: true }] }
       : question === 'number' ? three(`CHK ${now!.checkNo} already used`)
@@ -143,10 +145,10 @@ function PayForm({ section, was }: { section: Section; was?: Payment }) {
 
   const choices = was ? (EXPENSE_KINDS.includes(was.kind) ? EXPENSE_KINDS : onlyCheck(was.kind) ? (['storeCheck', 'otherCheck'] as Kind[]) : []) : offered(d, section);
   const debt = pay && ['loan', 'repayment', 'account'].includes(pay) ? owes(r.days, name, was?.id) : null;
-  const papersKey = papers.length ? <Key on="foot" onClick={() => setPapers([])}>Remove {papers[0]}</Key> : <Key on="foot" onClick={() => setPapers(['Invoice'])}>Attach PDF</Key>;
+  const papersKey = papers.length ? <Key on="foot" onClick={() => setPapers([])}>Remove</Key> : <Key on="foot" onClick={() => setPapers(['Receipt'])}>Attach PDF</Key>;
   return (
     <Form
-      title={was ? `Edit ${was.name}` : addTitle(kind, section)} dirty={dirty} onSave={() => write(false)} question={asks} onKeep={keep}
+      title={was ? `${was.unassigned ? 'Assign' : 'Edit'} ${was.name}` : addTitle(kind, section)} dirty={dirty} onSave={() => write(false)} question={asks} onKeep={keep}
       reopens={isFigure(kind) || reopensFor(kind) || (!!was && reopensFor(was.kind))} finished={d.isFinished || (moves && to.isFinished)}
       beside={moves ? dayName(date) : undefined}
       start={was && (was.from !== 'register' ? <Key on="foot" danger onClick={() => setQuestion('delete')}>Delete</Key>
@@ -163,12 +165,12 @@ function PayForm({ section, was }: { section: Section; was?: Payment }) {
         }} />}
         {field('name', true)}
         {pay && !onlyCheck(pay) && <Choose name="Paid By" options={ways(pay).map((x) => ({ value: x, label: x }))} value={by} onChange={(x) => { setBy(x); setTouched(true); }} />}
-        {pay && onlyCheck(pay) && field('checkNo')}
         {field('amount', isFigure(kind))}
+        {/* Check No. comes and goes, so it stands last in its row: no box already there moves. */}
         {spends && <DateBox name="Date" value={date} onChange={setDate} />}
-        {pay && !onlyCheck(pay) && field('checkNo')}
+        {field('checkNo')}
         {field('invoiceNo')}
-        {(kind === 'vendor' || kind === 'expense') && <div className="rep-field"><span className="rep-field__name">Invoice</span>{papersKey}</div>}
+        {(kind === 'vendor' || kind === 'expense') && <div className="rep-field"><span className="rep-field__name">Receipt</span>{papersKey}</div>}
         {field('note')}
         {field('dayNote')}
       </div>
@@ -196,14 +198,14 @@ function PaymentView({ id }: { id: string }) {
     : agrees && <Key onClick={() => r.confirm([p.id], !p.confirmed)}>{p.confirmed ? 'Undo Confirm' : 'Confirm'}</Key>;
   return (
     <Open id={id} amount={dollars(p.amount)} about={KIND_NAMES[p.kind]} keys={keys} look={p.from === 'accounts' && <Key onClick={() => r.into(`page:account|${p.name}`)}>Open in Accounts</Key>}>
-      <Facts rows={[
+      <Words rows={[
         { name: 'Paid By', value: p.by },
         ...(p.by === 'Check' || p.checkNo ? [{ name: p.by === 'EFT' ? 'Reference' : 'Check No.', value: p.checkNo ? <span className="rep-mono">{p.checkNo}</span> : '–' }] : []),
         ...(p.invoiceNo ? [{ name: 'Invoice No.', value: <span className="rep-mono">{p.invoiceNo}</span> }] : []),
         ...(p.error ? [{ name: 'Marked as Error', value: p.error }] : []),
         ...(p.note ? [{ name: 'Note', value: p.note }] : []),
+        ...(p.papers ?? []).map((x) => ({ name: x, value: <Key onClick={() => r.into(`page:paper|${p.id}|${x}`)}>Open PDF</Key> })),
       ]} />
-      {p.papers && <Table title="Papers" cols={[{ head: '' }]} rows={p.papers.map((x) => ({ key: x, open: () => r.into(`page:paper|${p.id}|${x}`), cells: [x] }))} />}
     </Open>
   );
 }
@@ -211,8 +213,8 @@ export const Quiet = ({ children }: { children: string }) => <span className="re
 export function PaymentTable({ list, title }: { list: Payment[]; title?: string }) {
   const r = useReport();
   return (
-    <Table title={title} cols={[{ head: 'Name' }, { head: 'Paid By', width: 64 }, { head: '', width: 104 }, { head: 'Amount', num: true, width: 96 }]}
-      rows={list.map((p) => ({ key: p.id, struck: !!p.error, open: () => r.into(`pay:${p.id}`), cells: [<Fit key="n">{p.name}</Fit>, p.by, p.error ? <Quiet>Error</Quiet> : p.unassigned ? <Quiet>Not assigned</Quiet> : !p.confirmed ? <Quiet>Not confirmed</Quiet> : p.by === 'Check' && p.checkNo ? <span className="rep-mono">CHK {p.checkNo}</span> : '', money(p.amount)] }))} />
+    <Table title={title} cols={[{ head: 'Name' }, { head: 'Paid By', width: 64 }, { head: '', width: 88 }, { head: 'Amount', num: true, width: 88 }]}
+      rows={list.map((p) => ({ key: p.id, struck: !!p.error, open: () => r.into(`pay:${p.id}`), cells: [<span key="n" className="rep-named"><Fit>{p.name}</Fit>{p.by === 'Check' && <Chk no={p.checkNo} />}</span>, p.by, p.error ? <Quiet>Error</Quiet> : p.unassigned ? <Quiet>Not assigned</Quiet> : !p.confirmed ? <Quiet>Not confirmed</Quiet> : '', money(p.amount)] }))} />
   );
 }
 
@@ -224,30 +226,30 @@ function SavedView({ id }: { id: string }) {
 
 function NoteView({ id }: { id: string }) {
   const { day } = useReport();
-  return <Open id={id}><p className="rep-note">{day.note || '–'}</p></Open>;
+  return <Open id={id}><NoteText>{day.note || '–'}</NoteText></Open>;
 }
 function NoteForm() {
   const r = useReport(), was = r.day.note;
   const [text, setText] = useState(was);
   const [tried, setTried] = useState(false);
   const [sure, setSure] = useState(false);
-  useEffect(() => { if (!was) r.setGhost({ section: 'notes', name: text.trim() || 'New Note', value: '' }); }, [text]); // eslint-disable-line
+  useEffect(() => { if (!was) r.setGhost({ section: 'notes', name: text.trim() || "New Day's Note" }); }, [text]); // eslint-disable-line
   useEffect(() => () => r.setGhost(null), []); // eslint-disable-line
   const save = () => {
     setTried(true);
     if (!text.trim()) return false;
     if (text === was) { r.endEdit(); return true; }
-    r.save(was ? 'Note changed' : 'Note added', (d) => ({ ...d, note: text.trim() }), { path: ['note:day'] });
+    r.save(was ? "Day's Note changed" : "Day's Note added", (d) => ({ ...d, note: text.trim() }), { path: ['note:day'] });
     return true;
   };
-  const remove = () => r.save('Note deleted', (d) => ({ ...d, note: '' }), { path: [] });
+  const remove = () => r.save("Day's Note deleted", (d) => ({ ...d, note: '' }), { path: [] });
   return (
     <Form
-      title={was ? 'Edit Note' : 'Add Note'} dirty={text !== was} onSave={save} onKeep={() => setSure(false)}
-      question={sure ? { words: 'Delete note?', keys: [{ label: 'Keep', act: () => setSure(false) }, { label: 'Delete', act: remove, danger: true }] } : null}
+      title={was ? "Edit Day's Note" : "Add Day's Note"} dirty={text !== was} onSave={save} onKeep={() => setSure(false)}
+      question={sure ? { words: "Delete Day's Note?", keys: [{ label: 'Keep', act: () => setSure(false) }, { label: 'Delete', act: remove, danger: true }] } : null}
       start={was ? <Key on="foot" danger onClick={() => setSure(true)}>Delete</Key> : undefined}
     >
-      <div className="rep-boxes"><Field autoFocus box={{ name: 'Note', kind: 'note', full: true }} value={text} error={tried && !text.trim() ? 'Needed' : null} onChange={setText} /></div>
+      <div className="rep-boxes"><Field autoFocus box={{ name: "Day's Note", kind: 'note', full: true }} value={text} error={tried && !text.trim() ? 'Needed' : null} onChange={setText} /></div>
     </Form>
   );
 }
@@ -256,5 +258,5 @@ export const payOpeners: Openers = {
   pay: { title: (d, k) => d.payments.find((p) => p.id === k)?.name ?? '', View: PaymentView, Form: EditForm, fixed: (d, k) => { const p = d.payments.find((x) => x.id === k); return !p || !!p.error || p.from === 'accounts'; }, empty: (d, k) => !!d.payments.find((p) => p.id === k)?.unassigned },
   new: { title: () => 'Add', View: () => null, Form: NewForm, empty: () => true },
   saved: { title: (_, k) => `Saved to ${dayName(k.split('|')[0])}`, View: SavedView },
-  note: { title: () => 'Note', View: NoteView, Form: NoteForm },
+  note: { title: () => "Day's Note", View: NoteView, Form: NoteForm },
 };

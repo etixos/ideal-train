@@ -3,8 +3,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { TokenTable } from '../lab/TokenField';
 import { Page, Section, SimulationNote } from '../lab/Page';
 import { IPadSim, IPhoneSim, MacSim, PlatformScope, WebSim, type IPadLayout } from '../platforms/Simulations';
+import { ReportsMacSim } from '../platforms/ReportsMac';
 import { ORDERS, type Step } from '../platforms/workflow';
-import { navigate } from '../shell/router';
+import { ThemeScope } from '../theme/ThemeScope';
+import { navigate, useRoute } from '../shell/router';
 import { actions, useTheme, useView } from '../state/store';
 import { PLATFORM_DEFAULTS, PLATFORM_LABELS, TOKENS } from '../tokens/registry';
 import { resolveToken } from '../tokens/resolve';
@@ -73,15 +75,21 @@ function OverrideEditor({ platform }: { platform: Platform }) {
   );
 }
 
+/** Which app the Mac window shows: the made-up purchase orders, or Reports' Daily Report. Reports is a Diamond Stop app. */
+type MacApp = 'reports' | 'stockroom';
+
 export function Platforms() {
+  const route = useRoute();
+  const macApp: MacApp = route[1] === 'stockroom' ? 'stockroom' : 'reports';
   const [mode, setMode] = useState<'single' | 'compare'>('single');
-  const [platform, setPlatform] = useState<Platform>('ios');
+  const [platform, setPlatform] = useState<Platform>('macos');
   const [device, setDevice] = useState<Record<Platform, string>>({ web: 'desktop', macos: 'window', ios: 'pro', ipados: 'pro' });
   const [step, setStep] = useState<Step>('list');
   const [orderId, setOrderId] = useState(ORDERS[0].id);
   const [layout, setLayout] = useState<IPadLayout>('full');
   const [zoom, setZoom] = useState(0.8);
   const [appearance, setAppearance] = useState<'lab' | 'light' | 'dark'>('lab');
+  const reports = mode === 'single' && platform === 'macos' && macApp === 'reports';
   const ap = appearance === 'lab' ? undefined : appearance;
   const shared = { step, onStep: setStep, orderId, onOrder: setOrderId, layout, appearance: ap };
 
@@ -90,14 +98,15 @@ export function Platforms() {
       wide
       eyebrow="Laboratories"
       title="Platform Laboratory"
-      description="One workflow, reviewing and receiving a purchase order, built four times using the conventions of each platform. Shared tokens drive every preview. Platform overrides adjust type sizes, control heights and corner radii where the platforms differ."
+      description="One workflow, reviewing and receiving a purchase order, built four times using the conventions of each platform. On the Mac, Reports’ Daily Report sits in the same window. Shared tokens drive every preview. Platform overrides adjust type sizes, control heights and corner radii where the platforms differ."
       actions={<Button onClick={() => navigate('export')}>SwiftUI tokens</Button>}
     >
       <SimulationNote>These are browser simulations of native interfaces, not SwiftUI components. They are for judging design decisions. The SwiftUI export carries the decisions into native code.</SimulationNote>
       <div className="row row--wrap">
         <SegmentedControl value={mode} onChange={setMode} options={[{ value: 'single', label: 'Single platform', icon: Square }, { value: 'compare', label: 'Compare all', icon: Columns2 }]} aria-label="Mode" />
         {mode === 'single' && <SegmentedControl value={platform} onChange={setPlatform} options={(['web', 'macos', 'ios', 'ipados'] as Platform[]).map((p) => ({ value: p, label: PLATFORM_LABELS[p] }))} aria-label="Platform" />}
-        <SegmentedControl size="sm" value={step} onChange={setStep} options={[{ value: 'list', label: '1 · Orders' }, { value: 'detail', label: '2 · Detail' }, { value: 'receive', label: '3 · Receive' }]} aria-label="Workflow step" />
+        {mode === 'single' && platform === 'macos' && <SegmentedControl value={macApp} onChange={(v) => navigate(`platforms/${v}`)} options={[{ value: 'reports', label: 'Reports' }, { value: 'stockroom', label: 'Stockroom' }]} aria-label="App in the Mac window" />}
+        {!reports && <SegmentedControl size="sm" value={step} onChange={setStep} options={[{ value: 'list', label: '1 · Orders' }, { value: 'detail', label: '2 · Detail' }, { value: 'receive', label: '3 · Receive' }]} aria-label="Workflow step" />}
         <SegmentedControl size="sm" value={appearance} onChange={setAppearance} options={[{ value: 'lab', label: '', icon: Monitor }, { value: 'light', label: '', icon: Sun }, { value: 'dark', label: '', icon: Moon }]} aria-label="Appearance" />
       </div>
 
@@ -114,10 +123,17 @@ export function Platforms() {
             <div className="platform-stage">
               <Scaled zoom={platform === 'web' && device.web === 'desktop' ? 1 : zoom}>
                 <div style={{ width: platform === 'web' && device.web === 'desktop' ? 'min(1100px, 100%)' : undefined, minWidth: platform === 'web' && device.web === 'desktop' ? 760 : undefined }}>
-                  <Sim platform={platform} device={device[platform]} {...shared} />
+                  {reports ? (
+                    <ThemeScope platform="macos" mode="diamond" appearance={ap} surface={false}>
+                      <ReportsMacSim />
+                    </ThemeScope>
+                  ) : (
+                    <Sim platform={platform} device={device[platform]} {...shared} />
+                  )}
                 </div>
               </Scaled>
             </div>
+            {reports && <p className="t-footnote c-secondary">Reports’ Daily Report with made-up figures. A preview for deciding the design; the Reports app has not changed.</p>}
           </div>
           <aside className="lab-workbench__editor stack stack--md" aria-label="Platform settings">
             <div className="t-overline c-secondary">{PLATFORM_LABELS[platform]} conventions</div>

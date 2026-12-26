@@ -1,287 +1,190 @@
-import { BookOpen, Calendar, ChevronLeft, ChevronRight, Clock, Fuel, PanelLeft, PanelRight, Receipt, Share, Truck, Users, ClipboardList } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { fmtNum, fmtPct } from '../data/format';
-import { Button, Icon, IconButton, Menu, NavHeading, NavItem, SearchField, SegmentedControl, Sidebar, TextInput, cx } from '../ui';
-import { DAYS, gallonsOf, sum, sumGroups, withCount, type Day, type Group, type Line, type Tab } from './reportsDay';
+import { BookOpen, Calendar, ChevronLeft, ChevronRight, ClipboardList, Clock, Fuel, ListFilter, Lock, Receipt, Search, Share, Truck, Users, X } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { cx } from '../ui';
+import { useScope } from '../theme/ThemeScope';
+import { DayPage } from './reports/DayPage';
+import { dayLines, opensRow, type AddTo } from './reports/lines';
+import { TODAY, dayName, dollars, left, money, shiftDay, shortWord, sums, type Day } from './reports/model';
+import { OPENERS } from './reports/money';
+import { Choose, Key, Month } from './reports/parts';
+import { FILTERS, REGISTER_OPENERS, RegisterPage, filtersOn } from './reports/RegisterPage';
+import { NO_FILTER, ReportProvider, openerOf, resolve, useReport, type Jobs } from './reports/state';
 
-/** Reports' Daily Report in a standard Mac window: pages and days at the left, the day in the middle, the inspector at the right. */
-
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'sales', label: 'Sales' },
-  { value: 'revenue', label: 'Revenue' },
-  { value: 'expenses', label: 'Expenses' },
+/**
+ * Reports' Daily Report in its Mac window, redesigned (Dec 26 2026). Made-up days only.
+ * The window is drawn at the app's own sizes; Platforms.tsx picks how wide it is and who is signed in.
+ */
+export const REPORT_WINDOWS = [
+  { value: '1288', label: 'Window 1288 × 944' },
+  { value: '1040', label: 'Window 1040 × 944' },
+  { value: '1720', label: 'Window 1720 × 944' },
 ];
-const plain = (n: number | null) => (n === null ? '–' : n < 0 ? `−${fmtNum(-n, 2)}` : fmtNum(n, 2));
-const dollars = (n: number | null) => (n === null ? '–' : `$${fmtNum(n, 2)}`);
+const openers = { ...OPENERS, ...REGISTER_OPENERS };
+/** The keys that start a job, and what each opens. `add` holds each section's plus. */
+const jobs: Jobs = { count: 'dep:cash', share: 'page:report', import: 'import:close', add: { revenue: 'new:revenue', expenses: 'new:expenses', payments: 'new:payments', deposit: 'new:deposit', note: 'new:note' } };
 
-const MENUS: Record<string, string[]> = {
-  Reports: ['About Reports', '—', 'Settings…', '—', 'Quit Reports'],
-  File: ['Export PDF…', 'Print…', '—', 'Close Window'],
-  Edit: ['Undo', 'Redo', '—', 'Copy', 'Select All'],
-  View: ['Overview', 'Sales', 'Revenue', 'Expenses', '—', 'Show Sidebar', 'Show Inspector'],
-  Day: ['Previous Day', 'Next Day', '—', 'Count Deposit…'],
-  Window: ['Minimize', 'Zoom'],
-  Help: ['Reports Help'],
-};
-const KEYS: Record<string, string> = { 'Settings…': '⌘,', 'Quit Reports': '⌘Q', 'Print…': '⌘P', 'Close Window': '⌘W', Undo: '⌘Z', Redo: '⇧⌘Z', Copy: '⌘C', 'Select All': '⌘A', Overview: '⌘1', Sales: '⌘2', Revenue: '⌘3', Expenses: '⌘4', 'Show Sidebar': '⌃⌘S', 'Show Inspector': '⌥⌘I', 'Previous Day': '⌘[', 'Next Day': '⌘]', Minimize: '⌘M' };
+export function ReportsMacSim({ width = 1288, viewOnly = false }: { width?: number; viewOnly?: boolean }) {
+  return (
+    <ReportProvider openers={openers} jobs={jobs} viewOnly={viewOnly}>
+      <Window width={width} />
+    </ReportProvider>
+  );
+}
 
-export function ReportsMacSim() {
-  const [menu, setMenu] = useState<string | null>(null);
-  const [sidebar, setSidebar] = useState(true);
-  const [inspector, setInspector] = useState(true);
-  const [tab, setTab] = useState<Tab>('overview');
-  const [index, setIndex] = useState(1);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [counting, setCounting] = useState(false);
-  const [query, setQuery] = useState('');
-  /** What was counted or finished in this preview; it lasts until the page is left. */
-  const [done, setDone] = useState<Record<string, { state: Day['state']; cash?: number }>>({});
-  const days = DAYS.map((x) => withCount(x, done[x.id]));
-  const d = days[index];
-  const go = (i: number) => {
-    if (i < 0 || i >= DAYS.length) return;
-    setIndex(i);
-    setPicked(null);
-    setCounting(false);
+/** The section he is in, for Command-N. At rest, or where nothing can be added, it is Expenses. */
+function sectionOf(ref: string | undefined, d: Day): AddTo {
+  const at = ref && dayLines(d).find((s) => s.add && s.rows.some((x) => x.ref === ref || resolve(d, x.ref) === ref));
+  return (at && at.add) || 'expenses';
+}
+const PAGES = [['Today', Calendar], ['Daily Reports', ClipboardList], ['Expenses', Receipt], ['Payroll', Clock], ['Accounts', Users], ['Fuel', Fuel], ['Journal', BookOpen]] as const;
+
+function Window({ width }: { width: number }) {
+  const r = useReport();
+  const { opts } = useScope();
+  const root = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const rail = width < 1240;
+
+  const keys = (e: KeyboardEvent) => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName), command = e.metaKey || e.ctrlKey;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (command && e.key === 'f') { stop(); search.current?.focus(); return; }
+    if (command && e.key === '[') { stop(); r.goTo(shiftDay(r.day.id, -1)); return; }
+    if (command && e.key === ']') { stop(); r.goTo(shiftDay(r.day.id, 1)); return; }
+    if (command && (e.key === '1' || e.key === '2')) { stop(); r.setTab(e.key === '1' ? 'day' : 'register'); return; }
+    if (command && (e.key === 'e' || e.key === 'p')) { stop(); r.openOnDay(r.jobs.share); if (e.key === 'p') window.setTimeout(() => window.print(), 150); return; }
+    if (command && !r.viewOnly && e.key === 'o') { stop(); r.openOnDay(r.jobs.import); return; }
+    if (command && !r.viewOnly && e.key === 'n') { stop(); r.openOnDay(r.jobs.add[sectionOf(r.path[0], r.day)] ?? r.jobs.add.expenses); return; }
+    if (typing || command) { if (command && e.key === 'z' && !typing) { stop(); r.undoConfirm(); } return; }
+    if (e.key === 'Escape') { if (r.path.length > 1) r.back(); else if (r.path.length || r.todo) r.close(); return; }
+    if (r.tab !== 'day') return;
+    if (e.key === 'Enter' && r.path.length && (e.target as HTMLElement).dataset.ref === r.path[0]) { stop(); r.edit(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    stop();
+    const lines = r.todo ? r.todo.map((t) => t.opens) : dayLines(r.day).flatMap((s) => s.rows).filter(opensRow).map((x) => x.ref);
+    const mine = lines.filter((ref) => openerOf(r.openers, r.day, ref)), by = e.key === 'ArrowDown' ? 1 : -1;
+    const shown = [...(root.current?.querySelectorAll<HTMLElement>('button[data-ref]') ?? [])].map((x) => x.dataset.ref!).filter((x) => mine.includes(x));
+    const list = shown.length ? shown : mine;
+    const at = list.indexOf(r.path[0] ?? (document.activeElement as HTMLElement | null)?.dataset?.ref ?? '');
+    const next = list[at < 0 ? (by > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, at + by))];
+    // With a line open, the open item follows. At rest, only the ring moves.
+    if (r.path.length) r.open(next, false); else root.current?.querySelector<HTMLElement>(`[data-ref="${CSS.escape(next)}"]`)?.focus();
   };
-  const act: Record<string, (() => void) | undefined> = {
-    Overview: () => setTab('overview'),
-    Sales: () => setTab('sales'),
-    Revenue: () => setTab('revenue'),
-    Expenses: () => setTab('expenses'),
-    'Show Sidebar': () => setSidebar((x) => !x),
-    'Show Inspector': () => setInspector((x) => !x),
-    'Previous Day': index < DAYS.length - 1 ? () => go(index + 1) : undefined,
-    'Next Day': index > 0 ? () => go(index - 1) : undefined,
-    'Count Deposit…': d.state === 'open' ? () => setCounting(true) : undefined,
-  };
-  const shown = (l: Line) => !query || l.name.toLowerCase().includes(query.trim().toLowerCase());
-  const row = (l: Line) => <Row key={l.id} line={l} on={picked === l.id} dim={!shown(l)} onPick={() => { setPicked(l.id); setInspector(true); }} />;
+
+  // Whatever had the keyboard can close with what it was in. The window keeps it, so the next key still works.
+  const begun = useRef(false);
+  useEffect(() => {
+    if (begun.current && document.activeElement === document.body) root.current?.focus({ preventScroll: true });
+    begun.current = true;
+  }, [r.path, r.tab, r.form, r.day.id]);
 
   return (
-    <div className="rep-desktop" onMouseLeave={() => setMenu(null)}>
-      <div className="rep-menubar">
-        <span style={{ fontSize: 15, padding: '0 8px' }} aria-hidden>●</span>
-        {Object.keys(MENUS).map((m, i) => (
-          <div key={m} style={{ position: 'relative' }}>
-            <button type="button" className={cx('rep-menubar__item', menu === m && 'is-open')} style={{ fontWeight: i === 0 ? 700 : 400 }} onClick={() => setMenu(menu === m ? null : m)} onMouseEnter={() => menu && setMenu(m)}>
-              {m}
-            </button>
-            {menu === m && <Menu onClose={() => setMenu(null)} items={MENUS[m].map((it) => (it === '—' ? { type: 'separator' as const } : { label: it, shortcut: KEYS[it], disabled: !act[it], onSelect: () => act[it]?.() }))} />}
-          </div>
-        ))}
-        <div className="spacer" />
-        <span style={{ fontSize: 12 }}>Tue Dec 22 9:41 AM</span>
+    <div className={cx('rep', opts.appearance === 'dark' && 'rep--dark')} style={{ width }} ref={root} tabIndex={-1} onKeyDown={keys} role="application" aria-label="Reports, Daily Report"
+      onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!r.viewOnly) r.openOnDay(r.jobs.import); }}>
+      <div className="rep-mast">
+        <span className="rep-lights" aria-hidden><i /><i /><i /></span>
+        <strong>DIAMOND STOP</strong>
+        {r.viewOnly && <span className="rep-mast__note">View Only</span>}
       </div>
-      <div style={{ padding: 24 }}>
-        <div className="mac-window rep-window">
-          <div className="rep-toolbar">
-            <span className="mac-lights" aria-hidden>
-              <span style={{ background: '#E0605A' }} />
-              <span style={{ background: '#E5B53F' }} />
-              <span style={{ background: '#67B954' }} />
+      <div className="rep-body">
+        <nav className={cx('rep-side', rail && 'is-rail')} aria-label="Pages">
+          {PAGES.map(([name, Icon]) => (
+            <span key={name} className={cx('rep-side__page', name === 'Daily Reports' && 'is-on')} aria-current={name === 'Daily Reports' ? 'page' : undefined} title={rail ? name : undefined}>
+              <Icon size={20} strokeWidth={1.5} aria-hidden />{!rail && name}
             </span>
-            <IconButton icon={PanelLeft} label="Toggle sidebar" size="sm" onClick={() => setSidebar((x) => !x)} />
-            <IconButton icon={ChevronLeft} label="Previous day" size="sm" disabled={index === DAYS.length - 1} onClick={() => go(index + 1)} />
-            <IconButton icon={ChevronRight} label="Next day" size="sm" disabled={index === 0} onClick={() => go(index - 1)} />
-            <div className="rep-title">
-              <div style={{ fontWeight: 700, fontSize: 13 }}>{d.long}</div>
-              <div className="c-secondary" style={{ fontSize: 11 }}>{d.state === 'open' ? 'Deposit not counted' : d.state === 'counted' ? 'Ready to finish' : 'Finished'}</div>
-            </div>
-            <div className="spacer" />
-            <SegmentedControl size="sm" value={tab} onChange={setTab} options={TABS} aria-label="Daily report view" />
-            <div className="spacer" />
-            <SearchField size="sm" value={query} onChange={setQuery} style={{ width: 130 }} />
-            <IconButton icon={Share} label="Share" size="sm" />
-            {d.state !== 'finished' && (
-              <Button size="sm" variant="primary" onClick={d.state === 'open' ? () => setCounting(true) : () => setDone({ ...done, [d.id]: { ...done[d.id], state: 'finished' } })}>
-                {d.state === 'open' ? 'Count Deposit' : 'Finish'}
-              </Button>
-            )}
-            <IconButton icon={PanelRight} label="Toggle inspector" size="sm" selected={inspector} onClick={() => setInspector((x) => !x)} />
-          </div>
-          <div style={{ flex: 1, display: 'flex', minHeight: 0, position: 'relative' }}>
-            {sidebar && (
-              <Sidebar style={{ width: 196, background: 'color-mix(in srgb, var(--nav-sidebar-bg) 88%, transparent)' }}>
-                <NavItem icon={Calendar} label="Today" />
-                <NavItem icon={ClipboardList} label="Daily Reports" selected />
-                <NavItem icon={Receipt} label="Expenses" />
-                <NavItem icon={Clock} label="Payroll" />
-                <NavItem icon={Users} label="Accounts" />
-                <NavItem icon={Fuel} label="Fuel" />
-                <NavItem icon={BookOpen} label="Journal" />
-                <NavHeading>December</NavHeading>
-                {days.map((x, i) => (
-                  <button key={x.id} type="button" className={cx('rep-day', i === index && 'is-on')} aria-current={i === index} onClick={() => go(i)}>
-                    <span className="spacer">{x.short}</span>
-                    <span className="c-secondary">{x.state === 'finished' ? 'Finished' : x.state === 'counted' ? 'Counted' : 'Open'}</span>
-                  </button>
-                ))}
-              </Sidebar>
-            )}
-            <div className="rep-content">
-              {tab === 'overview' ? <Overview d={d} row={row} /> : <Ledger d={d} tab={tab} row={row} picked={picked} />}
-            </div>
-            {inspector && <Inspector d={d} picked={picked} />}
-            {counting && <CountSheet onClose={() => setCounting(false)} onSave={(cash) => { setDone({ ...done, [d.id]: { state: 'counted', cash } }); setCounting(false); }} />}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Row({ line: l, on, dim, onPick }: { line: Line; on: boolean; dim: boolean; onPick: () => void }) {
-  return (
-    <button type="button" className={cx('rep-row', on && 'is-on')} style={dim ? { opacity: 0.35 } : undefined} aria-pressed={on} onClick={onPick}>
-      <span className="spacer truncate">{l.name}</span>
-      {l.how && <span className="c-secondary rep-row__how">{l.how}</span>}
-      {l.gallons !== undefined && <span className="rep-gal">{fmtNum(l.gallons, 2)}</span>}
-      <span className="t-num rep-row__amount">{plain(l.amount)}</span>
-    </button>
-  );
-}
-const Total = ({ value, gallons }: { value: number | null; gallons?: number }) => (
-  <div className="rep-total">
-    <span className="spacer">Total</span>
-    {gallons !== undefined && <span className="rep-gal">{fmtNum(gallons, 2)}</span>}
-    <span className="t-num rep-row__amount">{plain(value)}</span>
-  </div>
-);
-const Final = ({ label, value }: { label: string; value: number | null }) => (
-  <div className="rep-final">
-    <span className="spacer">{label}</span>
-    <span className="t-num">{dollars(value)}</span>
-  </div>
-);
-function GroupBlock({ g, row }: { g: Group; row: (l: Line) => ReactNode }) {
-  const fuel = g.id === 'Fuel';
-  return (
-    <section className="rep-group">
-      <h4 className="rep-group__name">
-        <span className="spacer">{g.id}</span>
-        {fuel && <span className="c-secondary rep-colhead">Gallons</span>}
-        {fuel && <span className="c-secondary rep-colhead rep-row__amount">Sales</span>}
-      </h4>
-      {g.lines.map(row)}
-      <Total value={sum(g.lines)} gallons={fuel ? gallonsOf(g) : undefined} />
-    </section>
-  );
-}
-function Block({ title, lines, row }: { title: string; lines: Line[]; row: (l: Line) => ReactNode }) {
-  return (
-    <section className="rep-section">
-      <h3 className="rep-heading">{title}</h3>
-      {lines.map(row)}
-      <Total value={sum(lines)} />
-    </section>
-  );
-}
-const shortOver = (d: Day) => {
-  const r = sumGroups(d.revenue);
-  return r === null ? null : Math.round((r - (sumGroups(d.sales) ?? 0)) * 100) / 100;
-};
-const shortWord = (n: number | null) => (n === null || n === 0 ? 'Short / Over' : n < 0 ? 'Short' : 'Over');
-
-function Overview({ d, row }: { d: Day; row: (l: Line) => ReactNode }) {
-  const off = shortOver(d);
-  return (
-    <div className="rep-columns">
-      <div>
-        <h3 className="rep-heading">Sales</h3>
-        {d.sales.map((g) => <GroupBlock key={g.id} g={g} row={row} />)}
-        <Final label="Total Sales" value={sumGroups(d.sales)} />
-      </div>
-      <div>
-        <h3 className="rep-heading">Revenue</h3>
-        {d.revenue.map((g) => <GroupBlock key={g.id} g={g} row={row} />)}
-        <Final label="Total Revenue" value={sumGroups(d.revenue)} />
-        <div className="rep-row rep-row--flat"><span className="spacer">Total Sales</span><span className="t-num">{plain(sumGroups(d.sales))}</span></div>
-        <div className="rep-row rep-row--flat" style={{ fontWeight: 600 }}><span className="spacer">{shortWord(off)}</span><span className={cx('t-num', off !== null && off < 0 && 'c-danger')}>{plain(off === null ? null : Math.abs(off))}</span></div>
-        {d.state !== 'open' && <Block title="Deposit" lines={d.deposit} row={row} />}
-        <Block title="Expenses" lines={d.expenses} row={row} />
-        <Block title="Account Payments" lines={d.payments} row={row} />
-      </div>
-    </div>
-  );
-}
-/** One tab as a single full-width list. */
-function Ledger({ d, tab, row }: { d: Day; tab: Tab; row: (l: Line) => ReactNode; picked: string | null }) {
-  if (tab === 'expenses') return <div className="rep-single"><h3 className="rep-heading">Expenses</h3>{d.expenses.map(row)}<Final label="Total Expenses" value={sum(d.expenses)} /></div>;
-  const groups = tab === 'sales' ? d.sales : d.revenue;
-  return (
-    <div className="rep-single">
-      <h3 className="rep-heading">{tab === 'sales' ? 'Sales' : 'Revenue'}</h3>
-      {groups.map((g) => <GroupBlock key={g.id} g={g} row={row} />)}
-      <Final label={tab === 'sales' ? 'Total Sales' : 'Total Revenue'} value={sumGroups(groups)} />
-    </div>
-  );
-}
-
-function Inspector({ d, picked }: { d: Day; picked: string | null }) {
-  const off = shortOver(d);
-  const groups: Group[] = [...d.sales, ...d.revenue, { id: 'Deposit', lines: d.deposit }, { id: 'Expenses', lines: d.expenses }, { id: 'Account Payments', lines: d.payments }];
-  const group = groups.find((g) => g.lines.some((l) => l.id === picked));
-  const line = group?.lines.find((l) => l.id === picked);
-  const total = group ? sum(group.lines) : null;
-  return (
-    <aside className="rep-inspector" aria-label="Inspector">
-      <div className="t-overline c-secondary">Day</div>
-      <dl className="rep-figures">
-        <dt>Merchandise</dt><dd>{dollars(sum(d.sales[0].lines))}</dd>
-        <dt>Total Sales</dt><dd>{dollars(sumGroups(d.sales))}</dd>
-        <dt>Deposit</dt><dd>{dollars(sum(d.deposit))}</dd>
-        <dt>{shortWord(off)}</dt><dd className={off !== null && off < 0 ? 'c-danger' : undefined}>{dollars(off === null ? null : Math.abs(off))}</dd>
-      </dl>
-      {d.delivery && (
-        <div className="row row--tight rep-event"><Icon icon={Truck} size="sm" /><span className="spacer">Fuel Delivery</span><span className="rep-gal">{fmtNum(d.delivery)}</span><span className="c-secondary">gal</span></div>
-      )}
-      <div className="rep-inspector__rule" />
-      <div className="t-overline c-secondary">Selected Line</div>
-      {line && group ? (
-        <>
-          <div className="t-headline">{line.name}</div>
-          <div className="m-dl">
-            <dt>Amount</dt><dd className="t-num">{plain(line.amount)}</dd>
-            <dt>Group</dt><dd>{group.id}</dd>
-            {line.gallons !== undefined && <><dt>Gallons</dt><dd className="rep-gal">{fmtNum(line.gallons, 2)}</dd></>}
-            {line.gallons && line.amount !== null ? <><dt>Per Gallon</dt><dd className="t-num">{fmtNum(line.amount / line.gallons, 3)}</dd></> : null}
-            {line.how && <><dt>Paid By</dt><dd>{line.how}</dd></>}
-            {total && line.amount !== null ? <><dt>Share of Group</dt><dd className="t-num">{fmtPct(line.amount / total)}</dd></> : null}
-          </div>
-        </>
-      ) : (
-        <p className="c-secondary" style={{ margin: 0 }}>Click any line in the report to see it here.</p>
-      )}
-    </aside>
-  );
-}
-
-const BILLS = [100, 50, 20, 10, 5, 1];
-function CountSheet({ onClose, onSave }: { onClose: () => void; onSave: (cash: number) => void }) {
-  const [n, setN] = useState<Record<number, string>>({});
-  const total = BILLS.reduce((s, b) => s + b * (parseInt(n[b] ?? '', 10) || 0), 0);
-  return (
-    <div className="rep-sheet-stage">
-      <div className="m-dialog" role="dialog" aria-label="Count Deposit" style={{ width: 340, borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
-        <div className="m-dialog__header"><div className="m-dialog__title" style={{ fontSize: 15 }}>Count Deposit</div></div>
-        <div className="m-dialog__body stack">
-          {BILLS.map((b) => (
-            <div key={b} className="row">
-              <span style={{ width: 50 }}>${b}</span>
-              <TextInput size="sm" value={n[b] ?? ''} placeholder="0" inputMode="numeric" onChange={(v) => setN({ ...n, [b]: v.replace(/\D/g, '').slice(0, 4) })} style={{ width: 70 }} aria-label={`Number of $${b} bills`} />
-              <span className="spacer" />
-              <span className="t-num">{fmtNum(b * (parseInt(n[b] ?? '', 10) || 0), 2)}</span>
-            </div>
           ))}
-          <div className="rep-final"><span className="spacer">Total Cash</span><span className="t-num">{dollars(total)}</span></div>
-        </div>
-        <div className="m-dialog__footer">
-          <Button size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" variant="primary" disabled={total === 0} onClick={() => onSave(total)}>Save Count</Button>
-        </div>
+        </nav>
+        <main className="rep-page">
+          <DayRow />
+          <Summary />
+          <div className="rep-tabs">
+            <div role="tablist" aria-label="Daily Report">
+              {(['day', 'register'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={r.tab === t} className="rep-tab" onClick={() => r.setTab(t)}>{t === 'day' ? 'Day' : 'Register'}</button>)}
+            </div>
+            {r.tab === 'register' && <FilterKey />}
+            <label className="rep-search">
+              <Search size={15} strokeWidth={2} aria-hidden />
+              <input ref={search} type="text" placeholder="Search Tickets" aria-label="Search Tickets" value={r.query} onChange={(e) => r.setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); r.setQuery(''); } }} />
+              {r.query && <button type="button" aria-label="Clear Search" onClick={() => r.setQuery('')}><X size={14} strokeWidth={2.25} aria-hidden /></button>}
+            </label>
+          </div>
+          {r.tab === 'day' ? <DayPage /> : <RegisterPage />}
+        </main>
       </div>
+    </div>
+  );
+}
+
+function DayRow() {
+  const r = useReport(), d = r.day;
+  const [calendar, setCalendar] = useState(false);
+  const open = left(d), holding = open.filter((t) => t.holds).length;
+  return (
+    <div className="rep-dayrow">
+      <div className="rep-arrows">
+        <button type="button" aria-label="Day Before" title="Day Before" onClick={() => r.goTo(shiftDay(d.id, -1))}><ChevronLeft size={18} strokeWidth={2.25} aria-hidden /></button>
+        <button type="button" aria-label="Day After" title="Day After" disabled={d.id >= TODAY} onClick={() => r.goTo(shiftDay(d.id, 1))}><ChevronRight size={18} strokeWidth={2.25} aria-hidden /></button>
+      </div>
+      <div className="rep-date">
+        <button type="button" className="rep-date__key" aria-expanded={calendar} onClick={() => setCalendar(!calendar)}><h2>{dayName(d.id)}</h2></button>
+        {calendar && <Month value={d.id} onPick={(id) => { setCalendar(false); r.goTo(id); }} onClose={() => setCalendar(false)} />}
+      </div>
+      <div className="rep-events">
+        {d.events.delivery && <span className="rep-event"><Truck size={16} strokeWidth={1.5} aria-hidden />Fuel Delivery <b className="rep-mono">{money(d.events.delivery, 0)}</b> <small>GAL</small></span>}
+        {d.events.priceChange && <span className="rep-event"><Fuel size={16} strokeWidth={1.5} aria-hidden />Fuel Price Change</span>}
+      </div>
+      <div className="rep-dayrow__keys">
+        <Key on="stone" label="Share" onClick={() => r.openOnDay(r.jobs.share)}><Share size={16} strokeWidth={1.75} aria-hidden /></Key>
+        {!r.viewOnly && open.length > 0 && <Key on="stone" onClick={r.showTodo}>{holding ? `${holding} Left` : `${open.length} Can Wait`}</Key>}
+        <TopKey />
+      </div>
+    </div>
+  );
+}
+/** One key, one place: Count Deposit, then Finish, then Finished with its lock. It turns to stone while boxes are open. */
+function TopKey() {
+  const r = useReport(), d = r.day;
+  if (d.isFinished) return <Key on="stone" wide onClick={() => r.openOnDay('history:finished')}><Lock size={13} strokeWidth={2.25} aria-hidden />Finished</Key>;
+  if (r.viewOnly) return null;
+  if (!d.count) return <Key on="stone" wide blue={!r.form} onClick={() => r.openOnDay(r.jobs.count, true)}>Count Deposit</Key>;
+  return <Key on="stone" wide blue={!r.form} onClick={r.finish}>Finish</Key>;
+}
+
+function Summary() {
+  const r = useReport(), s = sums(r.day);
+  const figures = [
+    { ref: 'total:merchandise', name: 'Merchandise', value: dollars(s.merchandise) }, { ref: 'total:sales', name: 'Total Sales', value: dollars(s.sales) },
+    { ref: 'total:deposit', name: 'Deposit', value: dollars(s.deposit) }, { ref: 'total:short', name: shortWord(s.short), value: s.short === null ? '–' : dollars(Math.abs(s.short)), red: s.short !== null && s.short < 0 },
+  ];
+  return (
+    <div className="rep-summary">
+      {figures.map((f) => <button key={f.ref} type="button" onClick={() => r.openOnDay(f.ref)}><span>{f.name}</span><b className={cx(f.red && 'is-red')}>{f.value}</b></button>)}
+    </div>
+  );
+}
+
+/** One key, one menu: Sort first, every group starting with All, Clear Filters last. */
+function FilterKey() {
+  const r = useReport(), on = filtersOn(r.filter);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: globalThis.MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const escape = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', escape, true);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', escape, true); };
+  }, [open]);
+  return (
+    <div className="rep-filter" ref={box}>
+      <Key on="stone" onClick={() => setOpen(!open)}><ListFilter size={15} strokeWidth={2} aria-hidden />{on ? `Filter ${on}` : 'Filter'}</Key>
+      {open && (
+        <div className="rep-filter__menu" role="dialog" aria-label="Filter">
+          {FILTERS.map(([k, name, options]) => <Choose key={k} list name={name} options={options.map((o) => ({ value: o, label: o }))} value={r.filter[k]} onChange={(v) => r.setFilter({ ...r.filter, [k]: v })} />)}
+          <Key disabled={!on} onClick={() => r.setFilter(NO_FILTER)}>Clear Filters</Key>
+        </div>
+      )}
     </div>
   );
 }

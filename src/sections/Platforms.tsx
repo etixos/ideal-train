@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { TokenTable } from '../lab/TokenField';
 import { Page, Section, SimulationNote } from '../lab/Page';
 import { IPadSim, IPhoneSim, MacSim, PlatformScope, WebSim, type IPadLayout } from '../platforms/Simulations';
-import { ReportsMacSim } from '../platforms/ReportsMac';
+import { REPORT_WINDOWS, ReportsMacSim } from '../platforms/ReportsMac';
 import { ORDERS, type Step } from '../platforms/workflow';
 import { ThemeScope } from '../theme/ThemeScope';
 import { navigate, useRoute } from '../shell/router';
@@ -88,6 +88,8 @@ export function Platforms() {
   const [orderId, setOrderId] = useState(ORDERS[0].id);
   const [layout, setLayout] = useState<IPadLayout>('full');
   const [zoom, setZoom] = useState(0.8);
+  const [reportWidth, setReportWidth] = useState('1288');
+  const [signedIn, setSignedIn] = useState<'edit' | 'view'>('edit');
   const [appearance, setAppearance] = useState<'lab' | 'light' | 'dark'>('lab');
   const reports = mode === 'single' && platform === 'macos' && macApp === 'reports';
   const ap = appearance === 'lab' ? undefined : appearance;
@@ -111,10 +113,17 @@ export function Platforms() {
       </div>
 
       {mode === 'single' ? (
-        <div className="lab-workbench" style={{ gridTemplateColumns: 'minmax(0, 1fr) 340px' }}>
+        <div className="lab-workbench" style={{ gridTemplateColumns: reports ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 340px' }}>
           <div className="stack stack--md" style={{ minWidth: 0 }}>
             <div className="row row--wrap">
-              <Select aria-label="Device" value={device[platform]} onChange={(v) => setDevice({ ...device, [platform]: v })} options={DEVICES[platform]} />
+              {reports ? (
+                <>
+                  <Select aria-label="Window size" value={reportWidth} onChange={setReportWidth} options={REPORT_WINDOWS} />
+                  <SegmentedControl size="sm" value={signedIn} onChange={setSignedIn} options={[{ value: 'edit', label: 'Can Edit' }, { value: 'view', label: 'View Only' }]} aria-label="Signed in as" />
+                </>
+              ) : (
+                <Select aria-label="Device" value={device[platform]} onChange={(v) => setDevice({ ...device, [platform]: v })} options={DEVICES[platform]} />
+              )}
               {platform === 'ipados' && <Select aria-label="Multitasking" value={layout} onChange={(v) => setLayout(v as IPadLayout)} options={[{ value: 'full', label: 'Full screen' }, { value: 'split-23', label: 'Split View ⅔' }, { value: 'split-12', label: 'Split View ½ (compact)' }, { value: 'slide-over', label: 'Slide Over' }]} />}
               <div className="spacer" />
               <span className="t-footnote c-secondary">Scale</span>
@@ -125,7 +134,7 @@ export function Platforms() {
                 <div style={{ width: platform === 'web' && device.web === 'desktop' ? 'min(1100px, 100%)' : undefined, minWidth: platform === 'web' && device.web === 'desktop' ? 760 : undefined }}>
                   {reports ? (
                     <ThemeScope platform="macos" mode="diamond" appearance={ap} surface={false}>
-                      <ReportsMacSim />
+                      <ReportsMacSim width={Number(reportWidth)} viewOnly={signedIn === 'view'} />
                     </ThemeScope>
                   ) : (
                     <Sim platform={platform} device={device[platform]} {...shared} />

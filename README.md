@@ -110,6 +110,7 @@ src/
   charts/          Token-driven chart kit (Recharts + custom SVG)
   data/            Sample data (retail, inventory, staff, mail, admin), kept apart from the system
   platforms/       Browser simulations of web, macOS, iOS and iPadOS conventions; ReportsMac is Reports' Daily Report (made-up figures)
+    reports/       The Daily Report's parts: the day and its sums, its lines, what each line opens, the editing boxes, the Register tab
   apps/            Six showcase applications
   lab/             Lab-only building blocks (token editors, page frames, preview board)
   sections/        The 14 pages
